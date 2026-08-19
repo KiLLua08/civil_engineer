@@ -1,11 +1,11 @@
 """
-loader.py - Smart PDF Loader for 52 Civil Engineering Files
+loader.py - Smart PDF Loader for Civil Engineering Files
 Handles scanned (OD/OH) and text (NC) PDFs
 """
 import os
 import glob
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 from enum import Enum
 from dataclasses import dataclass
 
@@ -14,10 +14,15 @@ from PyPDF2 import PdfReader
 
 
 class PDFType(Enum):
-    SCANNED_OD = "scanned_od"  # Original Définitive - scanned
-    SCANNED_OH = "scanned_oH"  # Original Hors - scanned
-    TEXT_NC = "text_nc"        # Note de Calcul - text PDF
+    CO = "CO"
+    FR = "FR"
+    NC = "NC"
     UNKNOWN = "unknown"
+
+
+class Family(Enum):
+    OH = "OH"
+    OD = "OD"
 
 
 @dataclass
@@ -25,6 +30,8 @@ class PDFDocument:
     path: str
     filename: str
     doc_type: PDFType
+    family: Family
+    ouvrage_id: str
     reference: str
     pages: List[Dict]
     metadata: Dict
@@ -32,35 +39,46 @@ class PDFDocument:
 
 
 class PDFClassifier:
-    """Classifies PDF files based on naming convention and content"""
-    
-    TYPE_PATTERNS = {
-        "OD": PDFType.SCANNED_OD,
-        "OH": PDFType.SCANNED_OH,
-        "NC": PDFType.TEXT_NC,
-    }
-    
+    """
+    Classifies PDF files based on naming convention.
+
+    EXE-GC-[OH/OD]-[CO/FR/NC]-NNNN-X.pdf
+    parts[2] = family (OH/OD)
+    parts[3] = document type (CO/FR/NC)
+    """
+
+    VALID_DOC_TYPES = {"CO", "FR", "NC"}
+    VALID_FAMILIES = {"OH", "OD"}
+
     @staticmethod
-    def classify_by_filename(filename: str) -> PDFType:
-        """EXE-GC-OD-CO-4081-A -> SCANNED_OD
-        Naming: EXE-GC-[OD/OH]-[CO/NC/FR]-...
-        Index 2: OD/OH (original type)
-        Index 3: CO/NC/FR (document type)
-        NC = Note de Calcul = text PDF
+    def classify_by_filename(filename: str) -> Tuple[PDFType, Family, str]:
         """
-        parts = filename.upper().replace(".PDF", "").split("-")
-        
-        if len(parts) >= 4:
-            doc_type_code = parts[3]
-            if doc_type_code in PDFClassifier.TYPE_PATTERNS:
-                return PDFClassifier.TYPE_PATTERNS[doc_type_code]
-        
-        if len(parts) >= 3:
-            type_code = parts[2]
-            return PDFClassifier.TYPE_PATTERNS.get(type_code, PDFType.UNKNOWN)
-        
-        return PDFType.UNKNOWN
-    
+        Returns (doc_type, family, ouvrage_id) or raises ValueError.
+        """
+        import os
+        clean = os.path.basename(filename).upper()
+        if clean.endswith(".PDF"):
+            clean = clean[:-4]
+
+        parts = clean.split("-")
+        if len(parts) < 5:
+            raise ValueError(f"Filename too short: {filename}")
+
+        family_str = parts[2]
+        doc_type_str = parts[3]
+        ouvrage_number = parts[4]
+
+        if family_str not in PDFClassifier.VALID_FAMILIES:
+            raise ValueError(f"Invalid family '{family_str}' in {filename}")
+        if doc_type_str not in PDFClassifier.VALID_DOC_TYPES:
+            raise ValueError(f"Invalid doc_type '{doc_type_str}' in {filename}")
+
+        family = Family(family_str)
+        doc_type = PDFType(doc_type_str)
+        ouvrage_id = f"{family_str}-{ouvrage_number}"
+
+        return doc_type, family, ouvrage_id
+
     @staticmethod
     def classify_by_content(pdf_path: str) -> bool:
         """Check if PDF is scanned (image-based) or text-based"""
@@ -131,13 +149,13 @@ class PDFLoader:
         
         return pdf_files
     
-    def _load_single_pdf(self, pdf_path: str) -> PDFDocument:
+    def _load_single_pdf(self, pdf_path: str) -> Optional[PDFDocument]:
         """Load and process a single PDF"""
         try:
             filename = os.path.basename(pdf_path)
-            doc_type = self.classifier.classify_by_filename(filename)
-            is_scanned = doc_type in [PDFType.SCANNED_OD, PDFType.SCANNED_OH]
-            reference = self._extract_reference(filename)
+            doc_type, family, ouvrage_id = PDFClassifier.classify_by_filename(filename)
+            is_scanned = doc_type in [PDFType.CO, PDFType.FR]
+            reference = f"{family.value}-{doc_type.value}-{ouvrage_id}"
             
             pages = self._extract_pages(pdf_path, is_scanned)
             
@@ -145,10 +163,14 @@ class PDFLoader:
                 path=pdf_path,
                 filename=filename,
                 doc_type=doc_type,
+                family=family,
+                ouvrage_id=ouvrage_id,
                 reference=reference,
                 pages=pages,
                 metadata={
                     "doc_type": doc_type.value,
+                    "family": family.value,
+                    "ouvrage_id": ouvrage_id,
                     "is_scanned": is_scanned,
                     "reference": reference,
                     "num_pages": len(pages)
@@ -203,11 +225,12 @@ class PDFLoader:
     
     def _print_summary(self, documents: List[PDFDocument]):
         """Print summary of loaded documents"""
-        scanned = sum(1 for d in documents if d.is_scanned)
-        text = len(documents) - scanned
+        from collections import Counter
+        type_counts = Counter(d.doc_type.value for d in documents)
+        family_counts = Counter(d.family.value for d in documents)
         
         print(f"[LOADER] Summary:")
         print(f"  Total: {len(documents)} documents")
-        print(f"  Scanned (OD/OH): {scanned}")
-        print(f"  Text (NC): {text}")
+        print(f"  By type: {dict(type_counts)}")
+        print(f"  By family: {dict(family_counts)}")
         print(f"  Total pages: {sum(len(d.pages) for d in documents)}")
