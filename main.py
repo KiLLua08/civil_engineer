@@ -1,18 +1,17 @@
 """
-main.py - MVP Entry Point for Civil Agent
+main.py - Entry Point for Civil Agent
 python main.py          -> generates ferraillage.dxf + nomenclature.xlsx
-python main.py --audit  -> prints project index table
+python main.py --audit  -> prints dataset audit and project index
 """
 import sys
 from pathlib import Path
-from collections import defaultdict
 
-from src.loader import PDFLoader, PDFDocument
+from src.loader import PDFLoader, PDFDocument, PDFType, Family
 from src.project_index import build_project_index, CompletenessStatus
 
 
 def audit_mode(data_dir: str):
-    """Print project index table: Ouvrage | CO | NC | FR | Status"""
+    """Full dataset audit: inventory, classification, project grouping."""
     loader = PDFLoader(data_dir)
     documents = loader.load_all_pdfs()
 
@@ -30,28 +29,90 @@ def audit_mode(data_dir: str):
             "is_scanned": d.is_scanned,
         })
 
-    projects = build_project_index(doc_dicts)
+    # === Section 1: File Inventory ===
+    print()
+    print("=" * 60)
+    print("DATASET AUDIT")
+    print("=" * 60)
+    print()
+    print(f"Total PDF files: {len(documents)}")
+    print()
 
+    sorted_docs = sorted(doc_dicts, key=lambda d: d["filename"])
+    for i, doc in enumerate(sorted_docs, 1):
+        print(f"{i:02d}. {doc['filename']}")
+
+    # === Section 2: Classification ===
+    print()
+    print("=" * 60)
+    print("CLASSIFICATION")
+    print("=" * 60)
+    print()
+    print(f"{'Filename':<55} {'Family':<8} {'Type':<6} {'Ouvrage ID':<15}")
+    print("-" * 90)
+
+    for doc in sorted_docs:
+        fname = doc["filename"]
+        family = doc["family"].value
+        doc_type = doc["doc_type"].value
+        ouvrage_id = doc["ouvrage_id"]
+        print(f"{fname:<55} {family:<8} {doc_type:<6} {ouvrage_id:<15}")
+
+    # === Section 3: Project Grouping ===
+    projects = build_project_index(doc_dicts)
     sorted_ids = sorted(projects.keys())
 
     print()
-    print(f"{'Ouvrage':<20} {'CO':<6} {'NC':<6} {'FR':<6} {'Status':<12}")
-    print("-" * 55)
+    print("=" * 60)
+    print("PROJECT GROUPING")
+    print("=" * 60)
 
     for ouv_id in sorted_ids:
         p = projects[ouv_id]
-        co_mark = "OK" if p.has_co else "--"
-        nc_mark = "OK" if p.has_nc else "--"
-        fr_mark = "OK" if p.has_fr else "--"
-        status = p.status.value
-        print(f"{ouv_id:<20} {co_mark:<6} {nc_mark:<6} {fr_mark:<6} {status:<12}")
+        print()
+        print(f"  {ouv_id}")
+        print(f"  Family: {p.family.value}")
+        co_name = p.co_doc["filename"] if p.co_doc else "(missing)"
+        nc_name = p.nc_doc["filename"] if p.nc_doc else "(missing)"
+        fr_name = p.fr_doc["filename"] if p.fr_doc else "(missing)"
+        print(f"  CO: {co_name}")
+        print(f"  NC: {nc_name}")
+        print(f"  FR: {fr_name}")
+        print(f"  Status: {p.status.value.upper()}")
 
-    print("-" * 55)
-    total = len(projects)
+    # === Section 4: Counts ===
+    from collections import Counter
+    type_counts = Counter(d.doc_type.value for d in documents)
+    family_counts = Counter(d.family.value for d in documents)
     complete = sum(1 for p in projects.values() if p.status == CompletenessStatus.COMPLETE)
     partial = sum(1 for p in projects.values() if p.status == CompletenessStatus.PARTIAL)
-    incomplete = sum(1 for p in projects.values() if p.status == CompletenessStatus.INCOMPLETE)
-    print(f"Total: {total} ouvrages | Complete: {complete} | Partial: {partial} | Incomplete: {incomplete}")
+
+    print()
+    print("=" * 60)
+    print("SUMMARY")
+    print("=" * 60)
+    print()
+    print(f"Total PDFs: {len(documents)}")
+    print(f"Total projects: {len(projects)}")
+    print()
+    print("Document type counts:")
+    for t in ["CO", "NC", "FR"]:
+        print(f"  {t}: {type_counts.get(t, 0)}")
+    print()
+    print("Family counts:")
+    for f in ["OH", "OD"]:
+        print(f"  {f}: {family_counts.get(f, 0)}")
+    print()
+    print(f"Complete projects: {complete}")
+    print(f"Partial projects: {partial}")
+    print()
+    print("=" * 60)
+    print("DATASET ROLE: HISTORICAL PROJECT DATA")
+    print("Future split (COMPLETE projects only):")
+    print("  70% DEVELOPMENT")
+    print("  20% VALIDATION")
+    print("  10% FINAL BLIND TEST")
+    print("=" * 60)
 
 
 def main():

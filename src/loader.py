@@ -136,17 +136,21 @@ class PDFLoader:
         return documents
     
     def _find_all_pdfs(self) -> List[str]:
-        """Find all PDF files in data directory"""
-        patterns = ["*.pdf", "*.PDF"]
-        pdf_files = []
-        for pattern in patterns:
-            pdf_files.extend(glob.glob(str(self.data_dir / "**" / pattern), recursive=True))
-        
+        """Find all PDF files, deduplicate by resolved absolute path."""
+        seen = {}
+        for pattern in ["*.pdf", "*.PDF"]:
+            for path_str in glob.glob(str(self.data_dir / "**" / pattern), recursive=True):
+                resolved = str(Path(path_str).resolve())
+                if resolved not in seen:
+                    seen[resolved] = path_str
+
+        pdf_files = sorted(seen.values())
+
         if not pdf_files:
             print(f"[LOADER] No PDFs found in {self.data_dir}")
         else:
             print(f"[LOADER] Found {len(pdf_files)} PDF files")
-        
+
         return pdf_files
     
     def _load_single_pdf(self, pdf_path: str) -> Optional[PDFDocument]:
