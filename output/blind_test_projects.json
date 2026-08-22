@@ -1,0 +1,30 @@
+[
+  {
+    "project_id": "OH9",
+    "family": "OH",
+    "co_file": "EXE-GC-OH-CO-4061-B (plan de coffrage OH9).pdf",
+    "nc_file": "EXE-GC-OH-NC-4060-B (note calcul OH9).pdf",
+    "fr_file": "EXE-GC-OH-FR-4062-A(PLAN DE FERRAILLAGE OH9).pdf",
+    "co_path": "data\\EXE-GC-OH-CO-4061-B (plan de coffrage OH9).pdf",
+    "nc_path": "data\\EXE-GC-OH-NC-4060-B (note calcul OH9).pdf",
+    "fr_path": "data\\EXE-GC-OH-FR-4062-A(PLAN DE FERRAILLAGE OH9).pdf",
+    "status": "complete",
+    "co_pages": 1,
+    "nc_pages": 10,
+    "fr_pages": 1
+  },
+  {
+    "project_id": "OH9.bis",
+    "family": "OH",
+    "co_file": "EXE-GC-OH-CO-4065-B (plan de coffrage OH9.bis).pdf",
+    "nc_file": "EXE-GC-OH-NC-4064-B (note calcul OH9.bis).pdf",
+    "fr_file": "EXE-GC-OH-FR-4066-A(PLAN DE FERRAILLAGE OH9.bis).pdf",
+    "co_path": "data\\EXE-GC-OH-CO-4065-B (plan de coffrage OH9.bis).pdf",
+    "nc_path": "data\\EXE-GC-OH-NC-4064-B (note calcul OH9.bis).pdf",
+    "fr_path": "data\\EXE-GC-OH-FR-4066-A(PLAN DE FERRAILLAGE OH9.bis).pdf",
+    "status": "complete",
+    "co_pages": 1,
+    "nc_pages": 11,
+    "fr_pages": 1
+  }
+]

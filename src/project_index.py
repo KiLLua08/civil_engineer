@@ -88,7 +88,7 @@ def parse_filename(filename: str) -> Optional[Dict]:
     else:
         logical_name = f"{family_str}-{ouvrage_number}"
 
-    ouvrage_id = f"{family_str}-{logical_name}"
+    ouvrage_id = logical_name
 
     return {
         "family": Family(family_str),

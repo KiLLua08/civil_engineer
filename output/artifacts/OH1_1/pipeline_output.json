@@ -1,0 +1,112 @@
+{
+  "project_id": "OH1.1",
+  "timestamp": "2026-08-22T15:59:28.344458",
+  "calculation_report": {
+    "input": {
+      "largeur_m": 1.5,
+      "hauteur_m": 1.5,
+      "epaisseur_m": 0.25,
+      "fc28_mpa": 25.0,
+      "fe_mpa": 250.0,
+      "enrobage_cm": 4.0
+    },
+    "reinforcement_calc": {
+      "sup": {
+        "nb": 11,
+        "length": 1.58,
+        "diameter": 10,
+        "area": 0.7853981633974483,
+        "weight": 0.9741293420618552
+      },
+      "inf": {
+        "nb": 11,
+        "length": 1.58,
+        "diameter": 10,
+        "area": 0.7853981633974483,
+        "weight": 0.9741293420618552
+      },
+      "lateral": {
+        "nb": 9,
+        "length": 1.5,
+        "diameter": 10,
+        "area": 0.7853981633974483,
+        "weight": 0.9248063374004954
+      },
+      "total_area": 24.347343065320896,
+      "total_weight": 30.198009603917512,
+      "as_min_required": 5.75
+    },
+    "shear_check": null,
+    "design_parameters": {
+      "concrete_class": "C25/30",
+      "steel_class": "B500A",
+      "fcd_mpa": 16.67,
+      "fyd_mpa": 217.39,
+      "smin_ratio": 0.0023
+    },
+    "source": "BAEL91 deterministic calculation"
+  },
+  "reinforcement_schedule": {
+    "project_id": "OH1.1",
+    "design_source": "BAEL91 deterministic calculation",
+    "zones": [
+      {
+        "zone_id": "SUP",
+        "description": "Reinforcement superieure (dalot)",
+        "position": "SUP",
+        "bar_diameter_mm": 10,
+        "bar_count": 11,
+        "bar_length_m": 1.58,
+        "spacing_m": 0.13636363636363635,
+        "area_cm2": 0.79,
+        "weight_kg": 0.97,
+        "source": "BAEL91 calculation - sup reinforcement"
+      },
+      {
+        "zone_id": "INF",
+        "description": "Reinforcement inferieure (dalot)",
+        "position": "INF",
+        "bar_diameter_mm": 10,
+        "bar_count": 11,
+        "bar_length_m": 1.58,
+        "spacing_m": 0.13636363636363635,
+        "area_cm2": 0.79,
+        "weight_kg": 0.97,
+        "source": "BAEL91 calculation - inf reinforcement"
+      },
+      {
+        "zone_id": "LAT",
+        "description": "Reinforcement laterale (dalot)",
+        "position": "LAT",
+        "bar_diameter_mm": 10,
+        "bar_count": 9,
+        "bar_length_m": 1.5,
+        "spacing_m": 0.16666666666666666,
+        "area_cm2": 0.79,
+        "weight_kg": 0.92,
+        "source": "BAEL91 calculation - lateral reinforcement"
+      }
+    ],
+    "summary": {
+      "total_bars": 31,
+      "total_area_cm2": 24.35,
+      "total_weight_kg": 30.2,
+      "as_min_required_cm2": 5.75,
+      "design_satisfied": true,
+      "concrete_class": "C25/30",
+      "steel_class": "B500A"
+    }
+  },
+  "dxf_path": "output\\artifacts\\OH1_1\\generated_ferraillage.dxf",
+  "nomenclature_path": "output\\artifacts\\OH1_1\\nomenclature.xlsx",
+  "validation_report": {
+    "project_id": "OH1.1",
+    "has_historical_fr": true,
+    "historical_fr_scanned": true,
+    "comparison": {
+      "note": "Historical FR is scanned. Text-based comparison not possible without OCR."
+    },
+    "status": "scanned_fr_not_comparable"
+  },
+  "error": null
+}

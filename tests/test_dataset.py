@@ -143,9 +143,19 @@ class TestProjectGrouping:
                     assert doc["doc_type"].value in ("CO", "NC", "FR"), \
                         f"Project {pid} {attr} has invalid type"
 
-    def test_total_projects_at_least_1(self):
+    def test_total_projects_18(self):
         projects = build_project_index(self.doc_dicts)
-        assert len(projects) >= 1
+        assert len(projects) == 18, f"Expected 18 projects, got {len(projects)}: {sorted(projects.keys())}"
+
+    def test_od1_not_split(self):
+        """OD1 files from OH and OD families must be ONE project."""
+        projects = build_project_index(self.doc_dicts)
+        assert "OD1" in projects
+        p = projects["OD1"]
+        assert p.has_co
+        assert p.has_nc
+        assert p.has_fr
+        assert p.status == CompletenessStatus.COMPLETE
 
 
 def run_tests():

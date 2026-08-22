@@ -1,0 +1,19 @@
+{
+  "project_id": "OH1.1",
+  "doc_type": "CO",
+  "filename": "EXE-GC-OH-CO-4021-B (plan de coffrage OH1.1).pdf",
+  "geometry": {
+    "largeur": 1.5,
+    "hauteur": 1.5,
+    "epaisseur": 0.25,
+    "longueur": null,
+    "description": null,
+    "source_page": null,
+    "source_text": null
+  },
+  "missing_fields": [],
+  "extraction_notes": [],
+  "pages_total": 1,
+  "pages_with_text": 1,
+  "is_scanned": true
+}

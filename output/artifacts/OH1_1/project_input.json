@@ -1,0 +1,38 @@
+{
+  "project_id": "OH1.1",
+  "family": "OH",
+  "status": "complete",
+  "source_files": {
+    "co": "EXE-GC-OH-CO-4021-B (plan de coffrage OH1.1).pdf",
+    "nc": "EXE-GC-OH-NC-4020-B (note calcul OH1.1).pdf",
+    "fr": "EXE-GC-OH-FR-4022-B (plan de ferraillage OH1.1).pdf"
+  },
+  "geometry": {
+    "largeur_m": 1.5,
+    "hauteur_m": 1.5,
+    "epaisseur_m": 0.25,
+    "longueur_m": null,
+    "description": null
+  },
+  "materials": {
+    "fc28_mpa": 25.0,
+    "fe_mpa": 250.0,
+    "enrobage_cm": 4.0
+  },
+  "calculations": {
+    "tau_max_mpa": null,
+    "tau_lim_mpa": null,
+    "qmax_kn": null,
+    "as_min_cm2": null,
+    "as_max_cm2": null,
+    "mu": null
+  },
+  "reinforcement_extracted": {
+    "bar_count": 0,
+    "bars": []
+  },
+  "missing_fields": [
+    "reinforcement.bars"
+  ],
+  "validation_status": "insufficient"
+}

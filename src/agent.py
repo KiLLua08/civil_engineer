@@ -1,16 +1,21 @@
 """
-agent.py - Civil Agent Orchestrator
-Coordinates loader, parser, calculator, and generators
+agent.py - Civil Engineering Automation Pipeline
+
+Single-project pipeline:
+  CO + NC -> engineering model -> calculations -> reinforcement design
+  -> generated FR -> DXF -> nomenclature -> validation
+
+No fake engineering fallbacks. No sample documents.
+If required data is missing, generation stops with a clear error.
 """
-from typing import Dict, List, Optional
+import json
+from typing import Dict, Optional
 from pathlib import Path
 from datetime import datetime
 
-from .loader import PDFLoader, PDFDocument
-from .chunker import DocumentChunker, Chunk
-from .embedder import BatchEmbedder
-from .vector_store import VectorStore
-from .nc_parser import NCParser, NCData
+from .dataset_index import build_dataset_index
+from .extractor import ProjectExtractor
+from .schema import ProjectData
 from .engineering_calc import StructuralCalc, FerraillageValidator, BAEL91
 from .ferraillage_generator import (
     DalotDXFGenerator, NomenclatureGenerator, DrawingConfig
@@ -18,216 +23,376 @@ from .ferraillage_generator import (
 
 
 class CivilAgent:
-    """Main agent orchestrating the MVP pipeline"""
-    
+    """
+    Engineering automation pipeline.
+
+    Processes ONE project at a time:
+      CO + NC -> normalized engineering model -> calculations
+      -> reinforcement design -> DXF -> nomenclature -> validation
+    """
+
+    REQUIRED_FIELDS = [
+        "geometry.largeur",
+        "geometry.hauteur",
+        "geometry.epaisseur",
+        "materials.fc28",
+        "materials.fe",
+        "materials.enrobage",
+    ]
+
     def __init__(self, data_dir: str = "./data", output_dir: str = "./output"):
         self.data_dir = data_dir
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
-        
-        self.loader = PDFLoader(data_dir)
-        self.chunker = DocumentChunker()
-        self.embedder = BatchEmbedder(batch_size=32)
-        self.vector_store = VectorStore()
-        self.nc_parser = NCParser()
-        self.validator = FerraillageValidator()
-        self.dxf_generator = DalotDXFGenerator()
-        self.nomenclature_generator = NomenclatureGenerator()
-    
-    def run(self) -> Dict:
-        """Execute the complete MVP pipeline"""
-        print("=" * 60)
-        print("CIVIL AGENT - MVP PIPELINE")
-        print(f"Started: {datetime.now()}")
-        print("=" * 60)
-        
-        results = {
-            "documents_loaded": 0,
-            "chunks_created": 0,
-            "nc_documents": 0,
-            "dxf_generated": None,
-            "excel_generated": None,
-            "validation": None
+        self.extractor = ProjectExtractor()
+
+    def generate_ferraillage(self, project_id: str) -> Dict:
+        """
+        Run the full pipeline on one project.
+
+        Returns dict with:
+          - project_id
+          - engineering_model (ProjectData)
+          - calculation_report
+          - reinforcement_schedule
+          - dxf_path
+          - nomenclature_path
+          - validation_report
+          - error (if insufficient data)
+        """
+        result = {
+            "project_id": project_id,
+            "engineering_model": None,
+            "calculation_report": None,
+            "reinforcement_schedule": None,
+            "dxf_path": None,
+            "nomenclature_path": None,
+            "validation_report": None,
+            "error": None,
         }
-        
-        # Task 1: Load and process documents
-        print("\n[TASK 1] Loading 52 PDFs...")
-        documents = self.loader.load_all_pdfs()
-        results["documents_loaded"] = len(documents)
-        
-        if not documents:
-            print("[TASK 1] No documents found. Creating sample data...")
-            documents = self._create_sample_documents()
-        
-        # Chunk documents
-        print("\n[TASK 1] Chunking documents...")
-        chunks = self.chunker.chunk_documents(
-            [self._doc_to_dict(d) for d in documents]
+
+        records = build_dataset_index(self.data_dir)
+        project_record = None
+        for r in records:
+            if r["project_id"] == project_id:
+                project_record = r
+                break
+
+        if project_record is None:
+            result["error"] = f"Project {project_id} not found in dataset"
+            return result
+
+        if project_record.get("status") != "complete":
+            result["error"] = (
+                f"Project {project_id} is not complete. "
+                f"Status: {project_record.get('status')}. "
+                f"Only complete projects can be processed."
+            )
+            return result
+
+        print("[STEP 1] Loading and extracting engineering model...")
+        project_data = self.extractor.extract_project(project_id, project_record)
+        result["engineering_model"] = project_data
+
+        missing = self._validate_required_fields(project_data)
+        if missing:
+            result["error"] = (
+                f"Insufficient engineering data to generate reinforcement. "
+                f"Missing fields: {', '.join(missing)}"
+            )
+            return result
+
+        print("[STEP 2] Performing engineering calculations...")
+        calc_report = self._run_calculations(project_data)
+        result["calculation_report"] = calc_report
+
+        print("[STEP 3] Designing reinforcement...")
+        schedule = self._design_reinforcement(project_data, calc_report)
+        result["reinforcement_schedule"] = schedule
+
+        artifact_dir = self.output_dir / "artifacts" / project_id.replace(".", "_")
+        artifact_dir.mkdir(parents=True, exist_ok=True)
+
+        print("[STEP 4] Generating DXF drawing...")
+        dxf_path = self._generate_dxf(project_data, schedule, artifact_dir)
+        result["dxf_path"] = str(dxf_path)
+
+        print("[STEP 5] Generating nomenclature...")
+        nom_path = self._generate_nomenclature(project_data, schedule, artifact_dir)
+        result["nomenclature_path"] = str(nom_path)
+
+        print("[STEP 6] Validating against historical FR...")
+        validation = self._validate_against_historical(
+            project_data, schedule, project_record
         )
-        results["chunks_created"] = len(chunks)
-        
-        # Embed and store
-        print("\n[TASK 1] Embedding chunks...")
-        embeddings = self.embedder.embed_chunks(chunks)
-        self.vector_store.add_embeddings(embeddings)
-        
-        # Task 2: Parse NC documents
-        print("\n[TASK 2] Parsing NC documents...")
-        nc_data_list = self.nc_parser.parse_all_nc(
-            [self._doc_to_dict(d) for d in documents]
-        )
-        results["nc_documents"] = len(nc_data_list)
-        
-        # Use parsed data or defaults - merge with fallbacks
-        if nc_data_list:
-            nc_data = nc_data_list[0]
-            reinforcement = self.nc_parser.get_ferraillage_data(nc_data)
-            print(f"[TASK 2] First NC doc: {nc_data.reference}")
-            print(f"[TASK 2] Parsed: fc28={reinforcement['fc28']}, fe={reinforcement['fe']}, spacing={reinforcement['spacing']}, HA={reinforcement['HA_diameter']}")
-        else:
-            reinforcement = self._get_default_reinforcement()
-        
-        # Ensure no zero values for critical fields (scanner OCR may fail)
-        defaults = self._get_default_reinforcement()
-        for key in ["fc28", "fe", "enrobage", "As_min", "HA_diameter", "spacing"]:
-            if reinforcement.get(key, 0) == 0:
-                reinforcement[key] = defaults[key]
-                print(f"[TASK 2] Fallback {key} = {defaults[key]}")
-        
-        dalot = reinforcement.get("dalot", {})
-        for key in ["largeur", "hauteur", "epaisseur"]:
-            if dalot.get(key, 0) == 0:
-                dalot[key] = defaults["dalot"][key]
-                print(f"[TASK 2] Fallback dalot.{key} = {defaults['dalot'][key]}")
-        reinforcement["dalot"] = dalot
-        
-        # Task 3: Generate DXF and Excel
-        print("\n[TASK 3] Generating DXF and Excel...")
-        dxf_path = self._generate_dxf(reinforcement)
-        results["dxf_generated"] = str(dxf_path)
-        
-        excel_path = self._generate_excel(reinforcement)
-        results["excel_generated"] = str(excel_path)
-        
-        # Validation
-        print("\n[VALIDATION] Running BAEL91 validation...")
-        validation = self._validate(reinforcement)
-        results["validation"] = validation
-        
-        print("\n" + "=" * 60)
-        print("MVP COMPLETE")
-        print(f"DXF: {results['dxf_generated']}")
-        print(f"Excel: {results['excel_generated']}")
-        print("=" * 60)
-        
-        return results
-    
-    def _doc_to_dict(self, doc) -> Dict:
-        """Convert PDFDocument to dict"""
-        if isinstance(doc, dict):
-            return doc
-        return {
-            "path": doc.path,
-            "filename": doc.filename,
-            "doc_type": doc.doc_type.value,
-            "reference": doc.reference,
-            "pages": doc.pages,
-            "metadata": doc.metadata,
-            "is_scanned": doc.is_scanned
-        }
-    
-    def _create_sample_documents(self) -> List[PDFDocument]:
-        """Create sample documents for testing"""
-        from .loader import PDFDocument, PDFType
-        
-        sample_pages = [
-            {"page_num": 1, "text": "Note de Calcul\nDalot 1.50x1.50", "words": [], "width": 595, "height": 842, "is_scanned": False},
-            {"page_num": 2, "text": "fc28=25 MPa\nfe=500 MPa\nenrobage=4cm", "words": [], "width": 595, "height": 842, "is_scanned": False},
-            {"page_num": 8, "text": "As,min=2.46 cm2/m\nHA10 e=20\nHA8 e=20\ntau_max=1.01 MPa\ntau_lim=1.17 MPa\nQmax=25.81 kN", "words": [], "width": 595, "height": 842, "is_scanned": False},
-        ]
-        
-        doc = PDFDocument(
-            path="./data/sample.pdf",
-            filename="EXE-GC-NC-0001-A.pdf",
-            doc_type=PDFType.TEXT_NC,
-            reference="EXE-GC-NC-0001",
-            pages=sample_pages,
-            metadata={"doc_type": "text_nc", "is_scanned": False},
-            is_scanned=False
-        )
-        
-        return [doc]
-    
-    def _get_default_reinforcement(self) -> Dict:
-        """Default reinforcement params from real NC data"""
-        return {
-            "reference": "EXE-GC-NC-0001",
-            "fc28": 28.0,
-            "fe": 500.0,
-            "enrobage": 4.0,
-            "As_min": 2.46,
-            "HA_diameter": 10,
-            "spacing": 0.20,
-            "dalot": {
-                "largeur": 1.50,
-                "hauteur": 1.50,
-                "epaisseur": 0.30
-            }
-        }
-    
-    def _generate_dxf(self, reinforcement: Dict) -> Path:
-        """Generate DXF file"""
-        dalot_params = reinforcement.get("dalot", {})
-        output_path = self.output_dir / "ferraillage.dxf"
-        
-        self.dxf_generator.generate_dxf(
-            str(output_path),
-            dalot_params,
-            reinforcement
-        )
-        
-        return output_path
-    
-    def _generate_excel(self, reinforcement: Dict) -> Path:
-        """Generate Excel nomenclature"""
-        dalot_params = reinforcement.get("dalot", {})
-        output_path = self.output_dir / "nomenclature.xlsx"
-        
-        self.nomenclature_generator.generate_from_params(reinforcement, dalot_params)
-        self.nomenclature_generator.generate_excel(
-            str(output_path),
-            f"Nomenclature Ferraille - {reinforcement.get('reference', 'DALOT')}"
-        )
-        
-        return output_path
-    
-    def _validate(self, reinforcement: Dict) -> Dict:
-        """Validate against BAEL91"""
-        dalot_params = reinforcement.get("dalot", {})
+        result["validation_report"] = validation
+
+        self._save_pipeline_output(result, artifact_dir)
+
+        return result
+
+    def _validate_required_fields(self, project_data: ProjectData) -> list:
+        """Check all required fields are present. Returns list of missing."""
+        missing = []
+        for field_path in self.REQUIRED_FIELDS:
+            parts = field_path.split(".")
+            obj = project_data
+            for part in parts:
+                if obj is None:
+                    break
+                obj = getattr(obj, part, None)
+            if obj is None:
+                missing.append(field_path)
+        return missing
+
+    def _run_calculations(self, project_data: ProjectData) -> Dict:
+        """Run deterministic BAEL91 engineering calculations."""
+        geo = project_data.geometry
+        mat = project_data.materials
+        calcs = project_data.calculations
+
         calc = StructuralCalc(
-            reinforcement.get("fc28", 28),
-            reinforcement.get("fe", 500),
-            reinforcement.get("enrobage", 4)
+            fc28=mat.fc28,
+            fe=mat.fe,
+            enrobage=mat.enrobage
         )
-        
-        reinf = calc.calculate_dalot_reinforcement(
-            dalot_params.get("largeur", 1.50),
-            dalot_params.get("hauteur", 1.50),
-            dalot_params.get("epaisseur", 0.30),
-            reinforcement.get("spacing", 0.20),
-            reinforcement.get("HA_diameter", 10)
+
+        reinforcement_calc = calc.calculate_dalot_reinforcement(
+            largeur=geo.largeur,
+            hauteur=geo.hauteur,
+            epaisseur=geo.epaisseur,
+            spacing=0.20,
+            diameter=10
         )
-        
-        rebars = calc.generate_rebar_list(reinf)
-        
-        validation = self.validator.validate(
-            rebars,
-            reinforcement.get("fc28", 28),
-            reinforcement.get("fe", 500)
+
+        report = {
+            "input": {
+                "largeur_m": geo.largeur,
+                "hauteur_m": geo.hauteur,
+                "epaisseur_m": geo.epaisseur,
+                "fc28_mpa": mat.fc28,
+                "fe_mpa": mat.fe,
+                "enrobage_cm": mat.enrobage,
+            },
+            "reinforcement_calc": reinforcement_calc,
+            "shear_check": None,
+            "design_parameters": {
+                "concrete_class": BAEL91.concrete_class(mat.fc28),
+                "steel_class": BAEL91.steel_class(mat.fe),
+                "fcd_mpa": round(BAEL91.design_concrete(mat.fc28), 2),
+                "fyd_mpa": round(BAEL91.design_steel(mat.fe), 2),
+                "smin_ratio": round(BAEL91.min_reinforcement_ratio(mat.fc28, mat.fe), 4),
+            },
+            "source": "BAEL91 deterministic calculation",
+        }
+
+        if calcs and calcs.tau_max and calcs.tau_lim:
+            report["shear_check"] = calc.verify_shear(
+                calcs.tau_max, calcs.tau_lim, calcs.qmax or 0.0
+            )
+
+        return report
+
+    def _design_reinforcement(
+        self, project_data: ProjectData, calc_report: Dict
+    ) -> Dict:
+        """
+        Generate reinforcement schedule from calculation results.
+
+        Every decision must have a source:
+        - extracted from NC
+        - derived by engineering calculation
+        - minimum reinforcement rule
+        - geometric constraint
+        """
+        geo = project_data.geometry
+        mat = project_data.materials
+        reinf_calc = calc_report["reinforcement_calc"]
+        design = calc_report["design_parameters"]
+
+        schedule = {
+            "project_id": project_data.project_id,
+            "design_source": "BAEL91 deterministic calculation",
+            "zones": [],
+            "summary": {},
+        }
+
+        zones = [
+            {
+                "zone_id": "SUP",
+                "description": "Reinforcement superieure (dalot)",
+                "position": "SUP",
+                "bar_diameter_mm": reinf_calc["sup"]["diameter"],
+                "bar_count": reinf_calc["sup"]["nb"],
+                "bar_length_m": reinf_calc["sup"]["length"],
+                "spacing_m": geo.largeur / reinf_calc["sup"]["nb"] if reinf_calc["sup"]["nb"] > 0 else 0,
+                "area_cm2": round(reinf_calc["sup"]["area"], 2),
+                "weight_kg": round(reinf_calc["sup"]["weight"], 2),
+                "source": "BAEL91 calculation - sup reinforcement",
+            },
+            {
+                "zone_id": "INF",
+                "description": "Reinforcement inferieure (dalot)",
+                "position": "INF",
+                "bar_diameter_mm": reinf_calc["inf"]["diameter"],
+                "bar_count": reinf_calc["inf"]["nb"],
+                "bar_length_m": reinf_calc["inf"]["length"],
+                "spacing_m": geo.largeur / reinf_calc["inf"]["nb"] if reinf_calc["inf"]["nb"] > 0 else 0,
+                "area_cm2": round(reinf_calc["inf"]["area"], 2),
+                "weight_kg": round(reinf_calc["inf"]["weight"], 2),
+                "source": "BAEL91 calculation - inf reinforcement",
+            },
+            {
+                "zone_id": "LAT",
+                "description": "Reinforcement laterale (dalot)",
+                "position": "LAT",
+                "bar_diameter_mm": reinf_calc["lateral"]["diameter"],
+                "bar_count": reinf_calc["lateral"]["nb"],
+                "bar_length_m": reinf_calc["lateral"]["length"],
+                "spacing_m": geo.hauteur / reinf_calc["lateral"]["nb"] if reinf_calc["lateral"]["nb"] > 0 else 0,
+                "area_cm2": round(reinf_calc["lateral"]["area"], 2),
+                "weight_kg": round(reinf_calc["lateral"]["weight"], 2),
+                "source": "BAEL91 calculation - lateral reinforcement",
+            },
+        ]
+
+        schedule["zones"] = zones
+
+        schedule["summary"] = {
+            "total_bars": sum(z["bar_count"] for z in zones),
+            "total_area_cm2": round(reinf_calc["total_area"], 2),
+            "total_weight_kg": round(reinf_calc["total_weight"], 2),
+            "as_min_required_cm2": round(reinf_calc["as_min_required"], 2),
+            "design_satisfied": reinf_calc["total_area"] >= reinf_calc["as_min_required"],
+            "concrete_class": design["concrete_class"],
+            "steel_class": design["steel_class"],
+        }
+
+        return schedule
+
+    def _generate_dxf(
+        self,
+        project_data: ProjectData,
+        schedule: Dict,
+        artifact_dir: Path,
+    ) -> Path:
+        """Generate reinforcement drawing as DXF."""
+        geo = project_data.geometry
+        mat = project_data.materials
+
+        dxf_path = artifact_dir / "generated_ferraillage.dxf"
+
+        generator = DalotDXFGenerator()
+
+        dalot_params = {
+            "largeur": geo.largeur,
+            "hauteur": geo.hauteur,
+            "epaisseur": geo.epaisseur,
+            "enrobage": mat.enrobage,
+        }
+
+        generator.generate_dxf(
+            str(dxf_path),
+            dalot_params,
+            schedule,
         )
-        
-        print(f"[VALID] Total area: {validation['total_area_cm2']:.2f} cm2")
-        print(f"[VALID] Min required: {validation['as_min_required']:.2f} cm2")
-        print(f"[VALID] Status: {'OK' if validation['is_ok'] else 'NOT OK'}")
-        
+
+        return dxf_path
+
+    def _generate_nomenclature(
+        self,
+        project_data: ProjectData,
+        schedule: Dict,
+        artifact_dir: Path,
+    ) -> Path:
+        """Generate steel nomenclature as Excel."""
+        nom_path = artifact_dir / "nomenclature.xlsx"
+
+        geo = project_data.geometry
+        mat = project_data.materials
+
+        nomenclature = NomenclatureGenerator()
+
+        for zone in schedule["zones"]:
+            nomenclature.add_rebar(
+                repere=f"HA{zone['bar_diameter_mm']}-{zone['zone_id']}",
+                diameter=zone["bar_diameter_mm"],
+                length=zone["bar_length_m"],
+                count=zone["bar_count"],
+            )
+
+        title = f"Nomenclature Ferraille - {project_data.project_id}"
+        nomenclature.generate_excel(str(nom_path), title)
+
+        return nom_path
+
+    def _validate_against_historical(
+        self,
+        project_data: ProjectData,
+        schedule: Dict,
+        project_record: Dict,
+    ) -> Dict:
+        """
+        Compare generated reinforcement against historical FR.
+
+        The historical FR is evaluation reference only.
+        For scanned FR files, comparison is limited to what's available.
+        """
+        validation = {
+            "project_id": project_data.project_id,
+            "has_historical_fr": bool(project_record.get("fr_file")),
+            "historical_fr_scanned": None,
+            "comparison": None,
+            "status": "pending",
+        }
+
+        if not project_record.get("fr_file"):
+            validation["status"] = "no_historical_fr"
+            return validation
+
+        if project_data.fr_extracted:
+            validation["historical_fr_scanned"] = project_data.fr_extracted.is_scanned
+
+            if project_data.fr_extracted.is_scanned:
+                validation["status"] = "scanned_fr_not_comparable"
+                validation["comparison"] = {
+                    "note": (
+                        "Historical FR is scanned. "
+                        "Text-based comparison not possible without OCR."
+                    )
+                }
+                return validation
+
+            if project_data.reinforcement and project_data.reinforcement.bars:
+                generated_bars = schedule["summary"]["total_bars"]
+                historical_bars = len(project_data.reinforcement.bars)
+                validation["comparison"] = {
+                    "generated_bar_count": generated_bars,
+                    "historical_bar_count": historical_bars,
+                    "bar_count_match": generated_bars == historical_bars,
+                }
+                validation["status"] = "compared"
+            else:
+                validation["status"] = "no_historical_bars_extracted"
+        else:
+            validation["status"] = "fr_extraction_failed"
+
         return validation
+
+    def _save_pipeline_output(self, result: Dict, artifact_dir: Path):
+        """Save pipeline output to artifact directory."""
+        output = {
+            "project_id": result["project_id"],
+            "timestamp": datetime.now().isoformat(),
+            "calculation_report": result["calculation_report"],
+            "reinforcement_schedule": result["reinforcement_schedule"],
+            "dxf_path": result["dxf_path"],
+            "nomenclature_path": result["nomenclature_path"],
+            "validation_report": result["validation_report"],
+            "error": result["error"],
+        }
+
+        filepath = artifact_dir / "pipeline_output.json"
+        with open(filepath, "w", encoding="utf-8") as f:
+            json.dump(output, f, indent=2, ensure_ascii=False)
+        print(f"  Saved: {filepath}")

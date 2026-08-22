@@ -1,0 +1,64 @@
+{
+  "project_id": "OH1.1",
+  "extraction_summary": {
+    "geometry_extracted": true,
+    "materials_extracted": true,
+    "calculations_extracted": false,
+    "reinforcement_extracted": false
+  },
+  "geometry_source": {
+    "largeur": {
+      "value": 1.5,
+      "source_page": null
+    },
+    "hauteur": {
+      "value": 1.5,
+      "source_page": null
+    },
+    "epaisseur": {
+      "value": 0.25,
+      "source_page": null
+    }
+  },
+  "materials_source": {
+    "fc28": {
+      "value": 25.0,
+      "source_page": 2,
+      "source_text": "e des fissures (fissuration préjudiciable) :\nPour f = 25 MPa  = 250,0 Mpa (aciers HA).\nc28 s\nEnrobage = 4 cm"
+    },
+    "fe": {
+      "value": 250.0,
+      "source_page": 2,
+      "source_text": "e des fissures (fissuration préjudiciable) :\nPour f = 25 MPa  = 250,0 Mpa (aciers HA).\nc28 s\nEnrobage = 4 cm"
+    },
+    "enrobage": {
+      "value": 4.0,
+      "source_page": 2,
+      "source_text": "e des fissures (fissuration préjudiciable) :\nPour f = 25 MPa  = 250,0 Mpa (aciers HA).\nc28 s\nEnrobage = 4 cm"
+    }
+  },
+  "document_status": {
+    "co": {
+      "pages_total": 1,
+      "pages_with_text": 1,
+      "is_scanned": true
+    },
+    "nc": {
+      "pages_total": 10,
+      "pages_with_text": 9,
+      "is_scanned": false
+    },
+    "fr": {
+      "pages_total": 1,
+      "pages_with_text": 1,
+      "is_scanned": true
+    }
+  },
+  "missing_fields": [
+    "reinforcement.bars"
+  ],
+  "extraction_notes": [
+    "CO is scanned - text extraction limited. Geometry extracted from NC instead.",
+    "FR is scanned - reinforcement extraction not possible without OCR. FR is evaluation reference only, not generation input."
+  ]
+}

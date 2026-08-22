@@ -1,0 +1,52 @@
+{
+  "project_id": "OH1.1",
+  "family": "OH",
+  "status": "complete",
+  "co_file": "EXE-GC-OH-CO-4021-B (plan de coffrage OH1.1).pdf",
+  "nc_file": "EXE-GC-OH-NC-4020-B (note calcul OH1.1).pdf",
+  "fr_file": "EXE-GC-OH-FR-4022-B (plan de ferraillage OH1.1).pdf",
+  "geometry": {
+    "largeur": 1.5,
+    "hauteur": 1.5,
+    "epaisseur": 0.25
+  },
+  "materials": {
+    "fc28": 25.0,
+    "fe": 250.0,
+    "enrobage": 4.0,
+    "source_page": 2,
+    "source_text": "e des fissures (fissuration préjudiciable) :\nPour f = 25 MPa  = 250,0 Mpa (aciers HA).\nc28 s\nEnrobage = 4 cm"
+  },
+  "reinforcement": {
+    "bars": [],
+    "zones": [],
+    "source_pages": []
+  },
+  "co_extracted": {
+    "filename": "EXE-GC-OH-CO-4021-B (plan de coffrage OH1.1).pdf",
+    "path": "data\\EXE-GC-OH-CO-4021-B (plan de coffrage OH1.1).pdf",
+    "doc_type": "CO",
+    "pages_total": 1,
+    "pages_with_text": 1,
+    "is_scanned": true
+  },
+  "nc_extracted": {
+    "filename": "EXE-GC-OH-NC-4020-B (note calcul OH1.1).pdf",
+    "path": "data\\EXE-GC-OH-NC-4020-B (note calcul OH1.1).pdf",
+    "doc_type": "NC",
+    "pages_total": 10,
+    "pages_with_text": 9,
+    "is_scanned": false
+  },
+  "fr_extracted": {
+    "filename": "EXE-GC-OH-FR-4022-B (plan de ferraillage OH1.1).pdf",
+    "path": "data\\EXE-GC-OH-FR-4022-B (plan de ferraillage OH1.1).pdf",
+    "doc_type": "FR",
+    "pages_total": 1,
+    "pages_with_text": 1,
+    "is_scanned": true
+  },
+  "missing_fields": [
+    "reinforcement.bars"
+  ]
+}

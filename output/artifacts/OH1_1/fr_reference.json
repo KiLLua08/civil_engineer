@@ -1,0 +1,19 @@
+{
+  "project_id": "OH1.1",
+  "doc_type": "FR",
+  "filename": "EXE-GC-OH-FR-4022-B (plan de ferraillage OH1.1).pdf",
+  "role": "evaluation_reference",
+  "note": "This FR is historical ground truth for evaluation only. It is NOT an input to the generation pipeline.",
+  "reinforcement": {
+    "bars": [],
+    "source_pages": [],
+    "has_raw_text": false
+  },
+  "missing_fields": [
+    "reinforcement.bars"
+  ],
+  "extraction_notes": [],
+  "pages_total": 1,
+  "pages_with_text": 1,
+  "is_scanned": true
+}

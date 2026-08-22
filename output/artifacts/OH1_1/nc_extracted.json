@@ -1,0 +1,27 @@
+{
+  "project_id": "OH1.1",
+  "doc_type": "NC",
+  "filename": "EXE-GC-OH-NC-4020-B (note calcul OH1.1).pdf",
+  "materials": {
+    "fc28": 25.0,
+    "fe": 250.0,
+    "enrobage": 4.0,
+    "source_page": 2,
+    "source_text": "e des fissures (fissuration préjudiciable) :\nPour f = 25 MPa  = 250,0 Mpa (aciers HA).\nc28 s\nEnrobage = 4 cm"
+  },
+  "calculations": {
+    "tau_max": null,
+    "tau_lim": null,
+    "qmax": null,
+    "as_min": null,
+    "as_max": null,
+    "mu": null,
+    "source_page": null,
+    "source_text": null
+  },
+  "missing_fields": [],
+  "extraction_notes": [],
+  "pages_total": 10,
+  "pages_with_text": 9,
+  "is_scanned": false
+}

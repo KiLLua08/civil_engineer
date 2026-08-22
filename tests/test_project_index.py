@@ -102,14 +102,21 @@ class TestParseFilename:
         assert result is not None
         assert result["family"] == Family.OH
         assert result["doc_type"] == PDFType.CO
-        assert result["ouvrage_id"] == "OH-OH1"
+        assert result["ouvrage_id"] == "OH1"
         assert result["logical_name"] == "OH1"
 
     def test_parse_with_bis(self):
         result = parse_filename("EXE-GC-OH-CO-4057-A(plan de coffrage OH8.bis).pdf")
         assert result is not None
         assert result["logical_name"] == "OH8.bis"
-        assert result["ouvrage_id"] == "OH-OH8.bis"
+        assert result["ouvrage_id"] == "OH8.bis"
+
+    def test_parse_od1_from_oh_family(self):
+        """OD1 inside OH-family file should resolve to project OD1"""
+        result = parse_filename("EXE-GC-OH-CO-4069-B (plan de coffrage OD1).pdf")
+        assert result is not None
+        assert result["ouvrage_id"] == "OD1"
+        assert result["family"] == Family.OH
 
     def test_parse_invalid(self):
         result = parse_filename("random_file.pdf")
@@ -118,6 +125,51 @@ class TestParseFilename:
     def test_parse_short(self):
         result = parse_filename("A-B.pdf")
         assert result is None
+
+
+class TestOD1ProjectGrouping:
+    """The three OD1 files must resolve to the SAME project."""
+
+    def _make_doc(self, filename):
+        doc_type, family, ouvrage_id = PDFClassifier.classify_by_filename(filename)
+        return {
+            "path": f"data/{filename}",
+            "filename": filename,
+            "doc_type": doc_type,
+            "family": family,
+            "ouvrage_id": ouvrage_id,
+            "reference": f"{family.value}-{doc_type.value}-{ouvrage_id}",
+            "pages": [],
+            "metadata": {},
+            "is_scanned": doc_type != PDFType.NC,
+        }
+
+    def test_od1_three_files_one_project(self):
+        docs = [
+            self._make_doc("EXE-GC-OH-CO-4069-B (plan de coffrage OD1).pdf"),
+            self._make_doc("EXE-GC-OH-NC-4068-A (note calcul OD1).pdf"),
+            self._make_doc("EXE-GC-OD-FR-4070-B(Plan de ferraillage OD1).pdf"),
+        ]
+        projects = build_project_index(docs)
+        assert len(projects) == 1, f"Expected 1 project, got {len(projects)}: {list(projects.keys())}"
+        assert "OD1" in projects
+        p = projects["OD1"]
+        assert p.has_co
+        assert p.has_nc
+        assert p.has_fr
+        assert p.status == CompletenessStatus.COMPLETE
+
+    def test_od1_not_split_by_family(self):
+        """Must NOT create separate OH-OD1 and OD-OD1 projects."""
+        docs = [
+            self._make_doc("EXE-GC-OH-CO-4069-B (plan de coffrage OD1).pdf"),
+            self._make_doc("EXE-GC-OH-NC-4068-A (note calcul OD1).pdf"),
+            self._make_doc("EXE-GC-OD-FR-4070-B(Plan de ferraillage OD1).pdf"),
+        ]
+        projects = build_project_index(docs)
+        for key in projects:
+            assert "OH-OD1" not in key, f"Must not create OH-OD1: {key}"
+            assert "OD-OD1" not in key, f"Must not create OD-OD1: {key}"
 
 
 class TestBuildProjectIndex:
@@ -138,7 +190,6 @@ class TestBuildProjectIndex:
         }
 
     def test_complete_project(self):
-        """OH1.1 has CO, NC, FR -> COMPLETE"""
         docs = [
             self._make_doc("EXE-GC-OH-CO-4021-B (plan de coffrage OH1.1).pdf"),
             self._make_doc("EXE-GC-OH-NC-4020-B (note calcul OH1.1).pdf"),
@@ -146,28 +197,25 @@ class TestBuildProjectIndex:
         ]
         projects = build_project_index(docs)
         assert len(projects) == 1
-        p = projects["OH-OH1.1"]
+        p = projects["OH1.1"]
         assert p.has_co
         assert p.has_nc
         assert p.has_fr
         assert p.status == CompletenessStatus.COMPLETE
 
     def test_partial_project(self):
-        """OH1 has CO and FR but no NC -> PARTIAL"""
         docs = [
-            self._make_doc("EXE-GC-OH-CO-4025-B (plan de coffrage OH1).pdf"),
-            self._make_doc("EXE-GC-OH-FR-4026-A(Ferraillage OH1).pdf"),
+            self._make_doc("EXE-GC-OH-NC-4088-C (note calcul OH13).pdf"),
         ]
         projects = build_project_index(docs)
         assert len(projects) == 1
-        p = projects["OH-OH1"]
-        assert p.has_co
-        assert not p.has_nc
-        assert p.has_fr
+        p = projects["OH13"]
+        assert not p.has_co
+        assert p.has_nc
+        assert not p.has_fr
         assert p.status == CompletenessStatus.PARTIAL
 
     def test_multiple_projects(self):
-        """OH1.1 and OH1 are separate projects"""
         docs = [
             self._make_doc("EXE-GC-OH-CO-4021-B (plan de coffrage OH1.1).pdf"),
             self._make_doc("EXE-GC-OH-NC-4020-B (note calcul OH1.1).pdf"),
@@ -178,28 +226,19 @@ class TestBuildProjectIndex:
         ]
         projects = build_project_index(docs)
         assert len(projects) == 2
-        assert "OH-OH1.1" in projects
-        assert "OH-OH1" in projects
-        assert projects["OH-OH1.1"].status == CompletenessStatus.COMPLETE
-        assert projects["OH-OH1"].status == CompletenessStatus.COMPLETE
-
-    def test_od_and_oh_separate(self):
-        docs = [
-            self._make_doc("EXE-GC-OD-CO-4081-A (plan de coffrage OD2).pdf"),
-            self._make_doc("EXE-GC-OH-CO-4025-B (plan de coffrage OH1).pdf"),
-        ]
-        projects = build_project_index(docs)
-        assert len(projects) == 2
+        assert "OH1.1" in projects
+        assert "OH1" in projects
+        assert projects["OH1.1"].status == CompletenessStatus.COMPLETE
+        assert projects["OH1"].status == CompletenessStatus.COMPLETE
 
     def test_no_duplicate_assignments(self):
-        """First matching doc wins, no overwrite"""
         docs = [
             self._make_doc("EXE-GC-OH-CO-4025-B (plan de coffrage OH1).pdf"),
             self._make_doc("EXE-GC-OH-CO-4025-C (plan de coffrage OH1).pdf"),
         ]
         projects = build_project_index(docs)
         assert len(projects) == 1
-        p = projects["OH-OH1"]
+        p = projects["OH1"]
         assert p.co_doc["filename"] == "EXE-GC-OH-CO-4025-B (plan de coffrage OH1).pdf"
 
     def test_never_select_nc_0(self):
@@ -214,8 +253,8 @@ class TestBuildProjectIndex:
         ]
         projects = build_project_index(docs)
         assert len(projects) == 2
-        assert projects["OH-OH1.1"].nc_doc["filename"].startswith("EXE-GC-OH-NC-4020")
-        assert projects["OH-OH2"].nc_doc["filename"].startswith("EXE-GC-OH-NC-4028")
+        assert projects["OH1.1"].nc_doc["filename"].startswith("EXE-GC-OH-NC-4020")
+        assert projects["OH2"].nc_doc["filename"].startswith("EXE-GC-OH-NC-4028")
 
     def test_mixed_od_oh(self):
         docs = [
@@ -225,16 +264,26 @@ class TestBuildProjectIndex:
         ]
         projects = build_project_index(docs)
         assert len(projects) == 1
-        p = projects["OD-OD2"]
+        p = projects["OD2"]
         assert p.status == CompletenessStatus.COMPLETE
         assert p.family == Family.OD
 
+    def test_deterministic_output(self):
+        docs = [
+            self._make_doc("EXE-GC-OH-CO-4025-B (plan de coffrage OH1).pdf"),
+            self._make_doc("EXE-GC-OH-NC-4024-B (note calcul OH1).pdf"),
+        ]
+        p1 = build_project_index(docs)
+        p2 = build_project_index(docs)
+        assert list(p1.keys()) == list(p2.keys())
+
 
 def run_tests():
-    """Run all tests and print results"""
+    """Run all tests and print results."""
     test_classes = [
         TestFilenameClassification,
         TestParseFilename,
+        TestOD1ProjectGrouping,
         TestBuildProjectIndex,
     ]
 
