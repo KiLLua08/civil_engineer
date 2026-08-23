@@ -68,6 +68,27 @@ class Geometry:
 
 
 @dataclass
+class SectionRequirement:
+    """One row of the NC 'Ferraillage principal' table (section demand).
+
+    as_required_cm2_m is the ENGINEERING REQUIREMENT computed by the NC from
+    the moment envelope - used as design input. The adopted bar solution in
+    the same row (ferraillage text) is HISTORICAL REFERENCE ONLY and must
+    never feed the sizing algorithm.
+    """
+    part: Optional[str] = None            # traverse / radier / piédroits
+    section: Optional[str] = None         # NC section label (A, B, C, ...)
+    position: Optional[str] = None        # supérieure / inférieure / intérieure
+    as_required_cm2_m: Optional[float] = None
+    source_page: Optional[int] = None
+    source_text: Optional[str] = None
+
+    # --- historical reference only (NOT design input) ---
+    historical_adopted_ferraillage: Optional[str] = None
+    historical_adopted_diameters_mm: Optional[List[int]] = None
+
+
+@dataclass
 class Calculations:
     tau_max: Optional[float] = None
     tau_lim: Optional[float] = None
@@ -75,9 +96,20 @@ class Calculations:
     as_min: Optional[float] = None
     as_max: Optional[float] = None
     mu: Optional[float] = None
+
+    # --- Phase 1 engineering fields (extracted from NC) ---
+    qmax_t_ml: Optional[float] = None            # raw, tonne-force per metre
+    qmax_kn_m: Optional[float] = None            # converted (g = 9.81 m/s2)
+    tau_u_max_mpa: Optional[float] = None        # NC-stated max shear stress
+    tau_lim_mpa: Optional[float] = None          # NC-stated shear limit
+    as_min_nc_cm2_m: Optional[float] = None      # NC's own minimum steel
+    as_required_by_section: List[SectionRequirement] = field(default_factory=list)
+
     description: Optional[str] = None
     source_page: Optional[int] = None
     source_text: Optional[str] = None
+    provenance: Dict[str, Any] = field(default_factory=dict)
+    """field name -> {page, source_text} for every extracted value."""
 
 
 @dataclass

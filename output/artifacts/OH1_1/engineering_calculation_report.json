@@ -1,0 +1,1027 @@
+{
+  "project_id": "OH1.1",
+  "timestamp": "2026-08-23T17:58:30.965941",
+  "status": "phase1_engineering_driven",
+  "validity_claim": "NOT claimed engineering-valid. Moment-driven sizing and detailed arrangement pending (Phase 2).",
+  "materials": {
+    "largeur_m": 1.5,
+    "hauteur_m": 1.5,
+    "longueur_m": null,
+    "epaisseur_m": 0.25,
+    "fc28_mpa": 25.0,
+    "fe_mpa": 500.0,
+    "sls_steel_stress_note": "sigma_s_adm from NC is a serviceability stress limit, not the steel grade; excluded from ULS design inputs.",
+    "enrobage_cm": 4.0
+  },
+  "flexural_designs": [
+    {
+      "section_id": "TRAVERSE-I-inférieure",
+      "part": "traverse",
+      "position": "inférieure",
+      "extracted_input": {
+        "as_required_cm2_m": 6.8,
+        "as_min_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Section (I) 6,80 Inférieure HA10+HA10 renfort 20cm",
+        "historical_adopted_ferraillage": "HA10+HA10"
+      },
+      "context_recorded_not_consumed_phase1": {
+        "b_m": 1.0,
+        "h_m": 0.25,
+        "cover_m": 0.04,
+        "fc28_mpa": 25.0,
+        "fe_mpa": 500.0,
+        "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
+      },
+      "design_decision": {
+        "diameter_mm": 8,
+        "spacing_m": 0.07,
+        "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+        "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
+      },
+      "provided_reinforcement": {
+        "as_provided_cm2_m": 7.181,
+        "bars_per_ml": 14.29,
+        "formula": "As = (pi*phi^2/4) * (1/s)"
+      },
+      "verification": {
+        "unit_basis": "cm2_per_metre_width",
+        "as_provided_cm2_m": 7.181,
+        "checks": {
+          "vs_required": {
+            "status": "PASS",
+            "as_reference_cm2_m": 6.8,
+            "margin_cm2_m": 0.381
+          },
+          "vs_min": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 5.211
+          }
+        },
+        "satisfied": true
+      },
+      "provenance_chain": [
+        "SOURCE NC (Ferraillage principal table)",
+        "EXTRACTED INPUT As_required=6.8 cm2/m (page 8)",
+        "DESIGN DECISION catalogue selection (HA8 @ 0.07 m)",
+        "PROVIDED As=7.181 cm2/m",
+        "VERIFICATION PASS (required) / PASS (min)"
+      ],
+      "provenance_detail": {
+        "source": {
+          "document": "NC",
+          "table": "II.6 Ferraillage principal (demand columns only)",
+          "page": 8,
+          "source_text": "Section (I) 6,80 Inférieure HA10+HA10 renfort 20cm"
+        },
+        "extracted_input": {
+          "as_required_cm2_m": 6.8,
+          "as_min_cm2_m": 1.97
+        },
+        "governing_action": {
+          "note": "Phase 1: As_required from NC embodies the moment envelope outcome; explicit Mu extraction pending."
+        },
+        "design": {
+          "status": "selected",
+          "requirement_cm2_m": 6.8,
+          "diameter_mm": 8,
+          "spacing_m": 0.07,
+          "provided_cm2_m": 7.181,
+          "bars_per_ml": 14.29,
+          "combinations_evaluated": 70,
+          "feasible_combinations": 38,
+          "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+          "catalogue_provenance": {
+            "kind": "assumption",
+            "description": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution.",
+            "bar_diameters_mm": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20
+            ],
+            "spacings_m": [
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.12,
+              0.15,
+              0.18,
+              0.2,
+              0.25,
+              0.3
+            ]
+          }
+        }
+      }
+    },
+    {
+      "section_id": "TRAVERSE-A-supérieure",
+      "part": "traverse",
+      "position": "supérieure",
+      "extracted_input": {
+        "as_required_cm2_m": 4.42,
+        "as_min_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Traverse Section (A) 4,42 Supérieure HA12 20cm",
+        "historical_adopted_ferraillage": "HA12"
+      },
+      "context_recorded_not_consumed_phase1": {
+        "b_m": 1.0,
+        "h_m": 0.25,
+        "cover_m": 0.04,
+        "fc28_mpa": 25.0,
+        "fe_mpa": 500.0,
+        "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
+      },
+      "design_decision": {
+        "diameter_mm": 12,
+        "spacing_m": 0.25,
+        "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+        "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
+      },
+      "provided_reinforcement": {
+        "as_provided_cm2_m": 4.524,
+        "bars_per_ml": 4.0,
+        "formula": "As = (pi*phi^2/4) * (1/s)"
+      },
+      "verification": {
+        "unit_basis": "cm2_per_metre_width",
+        "as_provided_cm2_m": 4.524,
+        "checks": {
+          "vs_required": {
+            "status": "PASS",
+            "as_reference_cm2_m": 4.42,
+            "margin_cm2_m": 0.104
+          },
+          "vs_min": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 2.554
+          }
+        },
+        "satisfied": true
+      },
+      "provenance_chain": [
+        "SOURCE NC (Ferraillage principal table)",
+        "EXTRACTED INPUT As_required=4.42 cm2/m (page 8)",
+        "DESIGN DECISION catalogue selection (HA12 @ 0.25 m)",
+        "PROVIDED As=4.524 cm2/m",
+        "VERIFICATION PASS (required) / PASS (min)"
+      ],
+      "provenance_detail": {
+        "source": {
+          "document": "NC",
+          "table": "II.6 Ferraillage principal (demand columns only)",
+          "page": 8,
+          "source_text": "Traverse Section (A) 4,42 Supérieure HA12 20cm"
+        },
+        "extracted_input": {
+          "as_required_cm2_m": 4.42,
+          "as_min_cm2_m": 1.97
+        },
+        "governing_action": {
+          "note": "Phase 1: As_required from NC embodies the moment envelope outcome; explicit Mu extraction pending."
+        },
+        "design": {
+          "status": "selected",
+          "requirement_cm2_m": 4.42,
+          "diameter_mm": 12,
+          "spacing_m": 0.25,
+          "provided_cm2_m": 4.524,
+          "bars_per_ml": 4.0,
+          "combinations_evaluated": 70,
+          "feasible_combinations": 49,
+          "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+          "catalogue_provenance": {
+            "kind": "assumption",
+            "description": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution.",
+            "bar_diameters_mm": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20
+            ],
+            "spacings_m": [
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.12,
+              0.15,
+              0.18,
+              0.2,
+              0.25,
+              0.3
+            ]
+          }
+        }
+      }
+    },
+    {
+      "section_id": "TRAVERSE-B-supérieure",
+      "part": "traverse",
+      "position": "supérieure",
+      "extracted_input": {
+        "as_required_cm2_m": 11.09,
+        "as_min_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Section (B) 11,09 Supérieure HA 12+HA12 renfort 20cm",
+        "historical_adopted_ferraillage": "HA 12+HA12"
+      },
+      "context_recorded_not_consumed_phase1": {
+        "b_m": 1.0,
+        "h_m": 0.25,
+        "cover_m": 0.04,
+        "fc28_mpa": 25.0,
+        "fe_mpa": 500.0,
+        "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
+      },
+      "design_decision": {
+        "diameter_mm": 16,
+        "spacing_m": 0.18,
+        "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+        "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
+      },
+      "provided_reinforcement": {
+        "as_provided_cm2_m": 11.17,
+        "bars_per_ml": 5.56,
+        "formula": "As = (pi*phi^2/4) * (1/s)"
+      },
+      "verification": {
+        "unit_basis": "cm2_per_metre_width",
+        "as_provided_cm2_m": 11.17,
+        "checks": {
+          "vs_required": {
+            "status": "PASS",
+            "as_reference_cm2_m": 11.09,
+            "margin_cm2_m": 0.08
+          },
+          "vs_min": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 9.2
+          }
+        },
+        "satisfied": true
+      },
+      "provenance_chain": [
+        "SOURCE NC (Ferraillage principal table)",
+        "EXTRACTED INPUT As_required=11.09 cm2/m (page 8)",
+        "DESIGN DECISION catalogue selection (HA16 @ 0.18 m)",
+        "PROVIDED As=11.17 cm2/m",
+        "VERIFICATION PASS (required) / PASS (min)"
+      ],
+      "provenance_detail": {
+        "source": {
+          "document": "NC",
+          "table": "II.6 Ferraillage principal (demand columns only)",
+          "page": 8,
+          "source_text": "Section (B) 11,09 Supérieure HA 12+HA12 renfort 20cm"
+        },
+        "extracted_input": {
+          "as_required_cm2_m": 11.09,
+          "as_min_cm2_m": 1.97
+        },
+        "governing_action": {
+          "note": "Phase 1: As_required from NC embodies the moment envelope outcome; explicit Mu extraction pending."
+        },
+        "design": {
+          "status": "selected",
+          "requirement_cm2_m": 11.09,
+          "diameter_mm": 16,
+          "spacing_m": 0.18,
+          "provided_cm2_m": 11.17,
+          "bars_per_ml": 5.56,
+          "combinations_evaluated": 70,
+          "feasible_combinations": 26,
+          "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+          "catalogue_provenance": {
+            "kind": "assumption",
+            "description": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution.",
+            "bar_diameters_mm": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20
+            ],
+            "spacings_m": [
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.12,
+              0.15,
+              0.18,
+              0.2,
+              0.25,
+              0.3
+            ]
+          }
+        }
+      }
+    },
+    {
+      "section_id": "TRAVERSE-K-supérieure",
+      "part": "traverse",
+      "position": "supérieure",
+      "extracted_input": {
+        "as_required_cm2_m": 7.46,
+        "as_min_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Section (K) 7,46 Supérieure HA12+HA10renfort 20cm",
+        "historical_adopted_ferraillage": "HA12+HA10"
+      },
+      "context_recorded_not_consumed_phase1": {
+        "b_m": 1.0,
+        "h_m": 0.25,
+        "cover_m": 0.04,
+        "fc28_mpa": 25.0,
+        "fe_mpa": 500.0,
+        "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
+      },
+      "design_decision": {
+        "diameter_mm": 12,
+        "spacing_m": 0.15,
+        "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+        "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
+      },
+      "provided_reinforcement": {
+        "as_provided_cm2_m": 7.54,
+        "bars_per_ml": 6.67,
+        "formula": "As = (pi*phi^2/4) * (1/s)"
+      },
+      "verification": {
+        "unit_basis": "cm2_per_metre_width",
+        "as_provided_cm2_m": 7.54,
+        "checks": {
+          "vs_required": {
+            "status": "PASS",
+            "as_reference_cm2_m": 7.46,
+            "margin_cm2_m": 0.08
+          },
+          "vs_min": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 5.57
+          }
+        },
+        "satisfied": true
+      },
+      "provenance_chain": [
+        "SOURCE NC (Ferraillage principal table)",
+        "EXTRACTED INPUT As_required=7.46 cm2/m (page 8)",
+        "DESIGN DECISION catalogue selection (HA12 @ 0.15 m)",
+        "PROVIDED As=7.54 cm2/m",
+        "VERIFICATION PASS (required) / PASS (min)"
+      ],
+      "provenance_detail": {
+        "source": {
+          "document": "NC",
+          "table": "II.6 Ferraillage principal (demand columns only)",
+          "page": 8,
+          "source_text": "Section (K) 7,46 Supérieure HA12+HA10renfort 20cm"
+        },
+        "extracted_input": {
+          "as_required_cm2_m": 7.46,
+          "as_min_cm2_m": 1.97
+        },
+        "governing_action": {
+          "note": "Phase 1: As_required from NC embodies the moment envelope outcome; explicit Mu extraction pending."
+        },
+        "design": {
+          "status": "selected",
+          "requirement_cm2_m": 7.46,
+          "diameter_mm": 12,
+          "spacing_m": 0.15,
+          "provided_cm2_m": 7.54,
+          "bars_per_ml": 6.67,
+          "combinations_evaluated": 70,
+          "feasible_combinations": 37,
+          "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+          "catalogue_provenance": {
+            "kind": "assumption",
+            "description": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution.",
+            "bar_diameters_mm": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20
+            ],
+            "spacings_m": [
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.12,
+              0.15,
+              0.18,
+              0.2,
+              0.25,
+              0.3
+            ]
+          }
+        }
+      }
+    },
+    {
+      "section_id": "RADIER-C-inférieure",
+      "part": "radier",
+      "position": "inférieure",
+      "extracted_input": {
+        "as_required_cm2_m": 3.82,
+        "as_min_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Radier Section (C) 3,82 Inférieure HA12 20cm",
+        "historical_adopted_ferraillage": "HA12"
+      },
+      "context_recorded_not_consumed_phase1": {
+        "b_m": 1.0,
+        "h_m": 0.25,
+        "cover_m": 0.04,
+        "fc28_mpa": 25.0,
+        "fe_mpa": 500.0,
+        "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
+      },
+      "design_decision": {
+        "diameter_mm": 10,
+        "spacing_m": 0.2,
+        "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+        "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
+      },
+      "provided_reinforcement": {
+        "as_provided_cm2_m": 3.927,
+        "bars_per_ml": 5.0,
+        "formula": "As = (pi*phi^2/4) * (1/s)"
+      },
+      "verification": {
+        "unit_basis": "cm2_per_metre_width",
+        "as_provided_cm2_m": 3.927,
+        "checks": {
+          "vs_required": {
+            "status": "PASS",
+            "as_reference_cm2_m": 3.82,
+            "margin_cm2_m": 0.107
+          },
+          "vs_min": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 1.957
+          }
+        },
+        "satisfied": true
+      },
+      "provenance_chain": [
+        "SOURCE NC (Ferraillage principal table)",
+        "EXTRACTED INPUT As_required=3.82 cm2/m (page 8)",
+        "DESIGN DECISION catalogue selection (HA10 @ 0.2 m)",
+        "PROVIDED As=3.927 cm2/m",
+        "VERIFICATION PASS (required) / PASS (min)"
+      ],
+      "provenance_detail": {
+        "source": {
+          "document": "NC",
+          "table": "II.6 Ferraillage principal (demand columns only)",
+          "page": 8,
+          "source_text": "Radier Section (C) 3,82 Inférieure HA12 20cm"
+        },
+        "extracted_input": {
+          "as_required_cm2_m": 3.82,
+          "as_min_cm2_m": 1.97
+        },
+        "governing_action": {
+          "note": "Phase 1: As_required from NC embodies the moment envelope outcome; explicit Mu extraction pending."
+        },
+        "design": {
+          "status": "selected",
+          "requirement_cm2_m": 3.82,
+          "diameter_mm": 10,
+          "spacing_m": 0.2,
+          "provided_cm2_m": 3.927,
+          "bars_per_ml": 5.0,
+          "combinations_evaluated": 70,
+          "feasible_combinations": 53,
+          "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+          "catalogue_provenance": {
+            "kind": "assumption",
+            "description": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution.",
+            "bar_diameters_mm": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20
+            ],
+            "spacings_m": [
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.12,
+              0.15,
+              0.18,
+              0.2,
+              0.25,
+              0.3
+            ]
+          }
+        }
+      }
+    },
+    {
+      "section_id": "RADIER-D-inférieure",
+      "part": "radier",
+      "position": "inférieure",
+      "extracted_input": {
+        "as_required_cm2_m": 11.26,
+        "as_min_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Section (D) 11,26 Inférieure HA 12+HA12 renfort 20cm",
+        "historical_adopted_ferraillage": "HA 12+HA12"
+      },
+      "context_recorded_not_consumed_phase1": {
+        "b_m": 1.0,
+        "h_m": 0.25,
+        "cover_m": 0.04,
+        "fc28_mpa": 25.0,
+        "fe_mpa": 500.0,
+        "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
+      },
+      "design_decision": {
+        "diameter_mm": 12,
+        "spacing_m": 0.1,
+        "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+        "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
+      },
+      "provided_reinforcement": {
+        "as_provided_cm2_m": 11.31,
+        "bars_per_ml": 10.0,
+        "formula": "As = (pi*phi^2/4) * (1/s)"
+      },
+      "verification": {
+        "unit_basis": "cm2_per_metre_width",
+        "as_provided_cm2_m": 11.31,
+        "checks": {
+          "vs_required": {
+            "status": "PASS",
+            "as_reference_cm2_m": 11.26,
+            "margin_cm2_m": 0.05
+          },
+          "vs_min": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 9.34
+          }
+        },
+        "satisfied": true
+      },
+      "provenance_chain": [
+        "SOURCE NC (Ferraillage principal table)",
+        "EXTRACTED INPUT As_required=11.26 cm2/m (page 8)",
+        "DESIGN DECISION catalogue selection (HA12 @ 0.1 m)",
+        "PROVIDED As=11.31 cm2/m",
+        "VERIFICATION PASS (required) / PASS (min)"
+      ],
+      "provenance_detail": {
+        "source": {
+          "document": "NC",
+          "table": "II.6 Ferraillage principal (demand columns only)",
+          "page": 8,
+          "source_text": "Section (D) 11,26 Inférieure HA 12+HA12 renfort 20cm"
+        },
+        "extracted_input": {
+          "as_required_cm2_m": 11.26,
+          "as_min_cm2_m": 1.97
+        },
+        "governing_action": {
+          "note": "Phase 1: As_required from NC embodies the moment envelope outcome; explicit Mu extraction pending."
+        },
+        "design": {
+          "status": "selected",
+          "requirement_cm2_m": 11.26,
+          "diameter_mm": 12,
+          "spacing_m": 0.1,
+          "provided_cm2_m": 11.31,
+          "bars_per_ml": 10.0,
+          "combinations_evaluated": 70,
+          "feasible_combinations": 24,
+          "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+          "catalogue_provenance": {
+            "kind": "assumption",
+            "description": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution.",
+            "bar_diameters_mm": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20
+            ],
+            "spacings_m": [
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.12,
+              0.15,
+              0.18,
+              0.2,
+              0.25,
+              0.3
+            ]
+          }
+        }
+      }
+    },
+    {
+      "section_id": "PIÉDROITS-B-",
+      "part": "piédroits",
+      "position": null,
+      "extracted_input": {
+        "as_required_cm2_m": 2.45,
+        "as_min_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Section (B) 2,45 HA8 20cm",
+        "historical_adopted_ferraillage": "HA8"
+      },
+      "context_recorded_not_consumed_phase1": {
+        "b_m": 1.0,
+        "h_m": 0.25,
+        "cover_m": 0.04,
+        "fc28_mpa": 25.0,
+        "fe_mpa": 500.0,
+        "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
+      },
+      "design_decision": {
+        "diameter_mm": 8,
+        "spacing_m": 0.2,
+        "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+        "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
+      },
+      "provided_reinforcement": {
+        "as_provided_cm2_m": 2.513,
+        "bars_per_ml": 5.0,
+        "formula": "As = (pi*phi^2/4) * (1/s)"
+      },
+      "verification": {
+        "unit_basis": "cm2_per_metre_width",
+        "as_provided_cm2_m": 2.513,
+        "checks": {
+          "vs_required": {
+            "status": "PASS",
+            "as_reference_cm2_m": 2.45,
+            "margin_cm2_m": 0.063
+          },
+          "vs_min": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 0.543
+          }
+        },
+        "satisfied": true
+      },
+      "provenance_chain": [
+        "SOURCE NC (Ferraillage principal table)",
+        "EXTRACTED INPUT As_required=2.45 cm2/m (page 8)",
+        "DESIGN DECISION catalogue selection (HA8 @ 0.2 m)",
+        "PROVIDED As=2.513 cm2/m",
+        "VERIFICATION PASS (required) / PASS (min)"
+      ],
+      "provenance_detail": {
+        "source": {
+          "document": "NC",
+          "table": "II.6 Ferraillage principal (demand columns only)",
+          "page": 8,
+          "source_text": "Section (B) 2,45 HA8 20cm"
+        },
+        "extracted_input": {
+          "as_required_cm2_m": 2.45,
+          "as_min_cm2_m": 1.97
+        },
+        "governing_action": {
+          "note": "Phase 1: As_required from NC embodies the moment envelope outcome; explicit Mu extraction pending."
+        },
+        "design": {
+          "status": "selected",
+          "requirement_cm2_m": 2.45,
+          "diameter_mm": 8,
+          "spacing_m": 0.2,
+          "provided_cm2_m": 2.513,
+          "bars_per_ml": 5.0,
+          "combinations_evaluated": 70,
+          "feasible_combinations": 62,
+          "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+          "catalogue_provenance": {
+            "kind": "assumption",
+            "description": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution.",
+            "bar_diameters_mm": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20
+            ],
+            "spacings_m": [
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.12,
+              0.15,
+              0.18,
+              0.2,
+              0.25,
+              0.3
+            ]
+          }
+        }
+      }
+    },
+    {
+      "section_id": "PIÉDROITS-D-",
+      "part": "piédroits",
+      "position": null,
+      "extracted_input": {
+        "as_required_cm2_m": 1.97,
+        "as_min_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Piédroits Section (D) 1,97 HA8 20cm",
+        "historical_adopted_ferraillage": "HA8"
+      },
+      "context_recorded_not_consumed_phase1": {
+        "b_m": 1.0,
+        "h_m": 0.25,
+        "cover_m": 0.04,
+        "fc28_mpa": 25.0,
+        "fe_mpa": 500.0,
+        "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
+      },
+      "design_decision": {
+        "diameter_mm": 8,
+        "spacing_m": 0.25,
+        "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+        "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
+      },
+      "provided_reinforcement": {
+        "as_provided_cm2_m": 2.011,
+        "bars_per_ml": 4.0,
+        "formula": "As = (pi*phi^2/4) * (1/s)"
+      },
+      "verification": {
+        "unit_basis": "cm2_per_metre_width",
+        "as_provided_cm2_m": 2.011,
+        "checks": {
+          "vs_required": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 0.041
+          },
+          "vs_min": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 0.041
+          }
+        },
+        "satisfied": true
+      },
+      "provenance_chain": [
+        "SOURCE NC (Ferraillage principal table)",
+        "EXTRACTED INPUT As_required=1.97 cm2/m (page 8)",
+        "DESIGN DECISION catalogue selection (HA8 @ 0.25 m)",
+        "PROVIDED As=2.011 cm2/m",
+        "VERIFICATION PASS (required) / PASS (min)"
+      ],
+      "provenance_detail": {
+        "source": {
+          "document": "NC",
+          "table": "II.6 Ferraillage principal (demand columns only)",
+          "page": 8,
+          "source_text": "Piédroits Section (D) 1,97 HA8 20cm"
+        },
+        "extracted_input": {
+          "as_required_cm2_m": 1.97,
+          "as_min_cm2_m": 1.97
+        },
+        "governing_action": {
+          "note": "Phase 1: As_required from NC embodies the moment envelope outcome; explicit Mu extraction pending."
+        },
+        "design": {
+          "status": "selected",
+          "requirement_cm2_m": 1.97,
+          "diameter_mm": 8,
+          "spacing_m": 0.25,
+          "provided_cm2_m": 2.011,
+          "bars_per_ml": 4.0,
+          "combinations_evaluated": 70,
+          "feasible_combinations": 64,
+          "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+          "catalogue_provenance": {
+            "kind": "assumption",
+            "description": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution.",
+            "bar_diameters_mm": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20
+            ],
+            "spacings_m": [
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.12,
+              0.15,
+              0.18,
+              0.2,
+              0.25,
+              0.3
+            ]
+          }
+        }
+      }
+    },
+    {
+      "section_id": "PIÉDROITS-M-intérieure",
+      "part": "piédroits",
+      "position": "intérieure",
+      "extracted_input": {
+        "as_required_cm2_m": 1.97,
+        "as_min_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Section (M) 1,97 Intérieure HA8 20cm",
+        "historical_adopted_ferraillage": "HA8"
+      },
+      "context_recorded_not_consumed_phase1": {
+        "b_m": 1.0,
+        "h_m": 0.25,
+        "cover_m": 0.04,
+        "fc28_mpa": 25.0,
+        "fe_mpa": 500.0,
+        "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
+      },
+      "design_decision": {
+        "diameter_mm": 8,
+        "spacing_m": 0.25,
+        "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+        "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
+      },
+      "provided_reinforcement": {
+        "as_provided_cm2_m": 2.011,
+        "bars_per_ml": 4.0,
+        "formula": "As = (pi*phi^2/4) * (1/s)"
+      },
+      "verification": {
+        "unit_basis": "cm2_per_metre_width",
+        "as_provided_cm2_m": 2.011,
+        "checks": {
+          "vs_required": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 0.041
+          },
+          "vs_min": {
+            "status": "PASS",
+            "as_reference_cm2_m": 1.97,
+            "margin_cm2_m": 0.041
+          }
+        },
+        "satisfied": true
+      },
+      "provenance_chain": [
+        "SOURCE NC (Ferraillage principal table)",
+        "EXTRACTED INPUT As_required=1.97 cm2/m (page 8)",
+        "DESIGN DECISION catalogue selection (HA8 @ 0.25 m)",
+        "PROVIDED As=2.011 cm2/m",
+        "VERIFICATION PASS (required) / PASS (min)"
+      ],
+      "provenance_detail": {
+        "source": {
+          "document": "NC",
+          "table": "II.6 Ferraillage principal (demand columns only)",
+          "page": 8,
+          "source_text": "Section (M) 1,97 Intérieure HA8 20cm"
+        },
+        "extracted_input": {
+          "as_required_cm2_m": 1.97,
+          "as_min_cm2_m": 1.97
+        },
+        "governing_action": {
+          "note": "Phase 1: As_required from NC embodies the moment envelope outcome; explicit Mu extraction pending."
+        },
+        "design": {
+          "status": "selected",
+          "requirement_cm2_m": 1.97,
+          "diameter_mm": 8,
+          "spacing_m": 0.25,
+          "provided_cm2_m": 2.011,
+          "bars_per_ml": 4.0,
+          "combinations_evaluated": 70,
+          "feasible_combinations": 64,
+          "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
+          "catalogue_provenance": {
+            "kind": "assumption",
+            "description": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution.",
+            "bar_diameters_mm": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20
+            ],
+            "spacings_m": [
+              0.07,
+              0.08,
+              0.09,
+              0.1,
+              0.12,
+              0.15,
+              0.18,
+              0.2,
+              0.25,
+              0.3
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "shear_verification": {
+    "method": "BAEL91 A.5.1 - tau_u <= tau_lim",
+    "qmax_t_ml": 19.16,
+    "qmax_kn_m": 187.96,
+    "tau_u_max_extracted_mpa": 0.94,
+    "tau_lim_extracted_mpa": 1.17,
+    "provenance": {
+      "tau_u_max_mpa": {
+        "page": 8,
+        "source_text": "lement maximale à l'ELU dans tout l'ouvrage est : τ u max =  0,94 Mpa\nLes différentes parties de l'ouvrage, étant réali"
+      },
+      "tau_lim_mpa": {
+        "page": 8,
+        "source_text": "rentes parties de l'ouvrage, étant réalisées sans reprise de bétonnage sur leurs épaisseur et 1,17 Mpa\nalors aucune armature d’effort tranchant n’est né"
+      },
+      "qmax": {
+        "page": 8,
+        "source_text": "Qmax (t/ml) = 19,16",
+        "formula": "qmax_t_ml * 9.81"
+      }
+    },
+    "checks": [
+      {
+        "check": "extracted_tau_u <= extracted_tau_lim",
+        "tau_u_mpa": 0.94,
+        "tau_lim_mpa": 1.17,
+        "pass": true
+      },
+      {
+        "check": "recomputed_tau_u <= tau_lim",
+        "formula": "tau_u = Qu / (b * d), Qu = qmax_kn_m",
+        "d_eff_m": 0.204,
+        "phi_mm": 12,
+        "phi_selection": "governing inferior layer",
+        "b_strip_m": 1.0,
+        "tau_u_recomputed_mpa": 0.921,
+        "tau_lim_mpa": 1.17,
+        "pass": true
+      }
+    ],
+    "verdict": "PASS",
+    "shear_reinforcement_required": false,
+    "basis": "BAEL91 A.5.2,2: tau_u <= tau_lim (no reprise de betonnage) -> no calculated shear reinforcement"
+  },
+  "assumptions": [
+    "Bar catalogue (HA diameters x spacings) is an industry-standard assumption, independent of historical documents.",
+    "Selection rule: minimal provided As >= requirement; ties -> larger spacing then smaller diameter.",
+    "Quantities expressed per metre run (longueur unknown).",
+    "Shear d_eff = epaisseur - cover - phi_governing/2."
+  ],
+  "missing_or_pending": [
+    "Moment envelope extraction (Mu/Ms per section).",
+    "Detailed bar arrangement / renfort handling.",
+    "geometry.longueur (blocks absolute quantities by design)."
+  ]
+}

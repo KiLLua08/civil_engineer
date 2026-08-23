@@ -125,15 +125,19 @@ class PDFLoader:
         """Load all 52 PDFs from data directory"""
         pdf_files = self._find_all_pdfs()
         documents = []
-        
+
         for pdf_path in sorted(pdf_files):
             doc = self._load_single_pdf(pdf_path)
             if doc:
                 documents.append(doc)
-        
+
         print(f"[LOADER] Loaded {len(documents)} documents")
         self._print_summary(documents)
         return documents
+
+    def load_single_pdf(self, pdf_path: str) -> Optional[PDFDocument]:
+        """Load one PDF by path (classification + page extraction only)."""
+        return self._load_single_pdf(pdf_path)
     
     def _find_all_pdfs(self) -> List[str]:
         """Find all PDF files, deduplicate by resolved absolute path."""
@@ -197,7 +201,6 @@ class PDFLoader:
                     
                     if not is_scanned:
                         text = page.extract_text() or ""
-                        words = page.extract_words() or []
                     
                     if not text and is_scanned:
                         try:

@@ -24,17 +24,17 @@
     "fc28": {
       "value": 25.0,
       "source_page": 2,
-      "source_text": "e des fissures (fissuration préjudiciable) :\nPour f = 25 MPa  = 250,0 Mpa (aciers HA).\nc28 s\nEnrobage = 4 cm"
+      "source_text": "éton :\nBéton dosé à 350 Kg de ciment HRS par m3 :\nfc 28 = 25 Mpa ft 28=2,1 Mpa\nEi= 32164,20 Mpa Ev= 10818,87 M"
     },
     "fe": {
-      "value": 250.0,
+      "value": 500.0,
       "source_page": 2,
-      "source_text": "e des fissures (fissuration préjudiciable) :\nPour f = 25 MPa  = 250,0 Mpa (aciers HA).\nc28 s\nEnrobage = 4 cm"
+      "source_text": "éton :\nBéton dosé à 350 Kg de ciment HRS par m3 :\nfc 28 = 25 Mpa ft 28=2,1 Mpa\nEi= 32164,20 Mpa Ev= 10818,87 M"
     },
     "enrobage": {
       "value": 4.0,
       "source_page": 2,
-      "source_text": "e des fissures (fissuration préjudiciable) :\nPour f = 25 MPa  = 250,0 Mpa (aciers HA).\nc28 s\nEnrobage = 4 cm"
+      "source_text": "éton :\nBéton dosé à 350 Kg de ciment HRS par m3 :\nfc 28 = 25 Mpa ft 28=2,1 Mpa\nEi= 32164,20 Mpa Ev= 10818,87 M"
     }
   },
   "document_status": {
@@ -60,5 +60,103 @@
   "extraction_notes": [
     "CO is scanned - text extraction limited. Geometry extracted from NC instead.",
     "FR is scanned - reinforcement extraction not possible without OCR. FR is evaluation reference only, not generation input."
-  ]
+  ],
+  "engineering_extraction": {
+    "qmax": {
+      "value_t_ml": 19.16,
+      "value_kn_m": 187.96,
+      "page": 8,
+      "source_text": "Qmax (t/ml) = 19,16",
+      "formula": "qmax_t_ml * 9.81"
+    },
+    "tau_u_max_mpa": {
+      "value": 0.94,
+      "page": 8,
+      "source_text": "lement maximale à l'ELU dans tout l'ouvrage est : τ u max =  0,94 Mpa\nLes différentes parties de l'ouvrage, étant réali"
+    },
+    "tau_lim_mpa": {
+      "value": 1.17,
+      "page": 8,
+      "source_text": "rentes parties de l'ouvrage, étant réalisées sans reprise de bétonnage sur leurs épaisseur et 1,17 Mpa\nalors aucune armature d’effort tranchant n’est né"
+    },
+    "as_min_nc_cm2_m": {
+      "value": 1.97,
+      "page": 8,
+      "source_text": "Section (M) 1,97 Intérieure HA8 20cm\nLa section d'acier minimale A = 1,97 cm²\ns,min\nII.7 – Ferraillage de répartition\nPour"
+    },
+    "as_required_by_section": [
+      {
+        "section": "I",
+        "position": "inférieure",
+        "value_cm2_m": 6.8,
+        "source_page": 8,
+        "source_text": "Section (I) 6,80 Inférieure HA10+HA10 renfort 20cm",
+        "role_note": "demand = design input; adopted ferraillage in same row = historical reference only"
+      },
+      {
+        "section": "A",
+        "position": "supérieure",
+        "value_cm2_m": 4.42,
+        "source_page": 8,
+        "source_text": "Traverse Section (A) 4,42 Supérieure HA12 20cm",
+        "role_note": "demand = design input; adopted ferraillage in same row = historical reference only"
+      },
+      {
+        "section": "B",
+        "position": "supérieure",
+        "value_cm2_m": 11.09,
+        "source_page": 8,
+        "source_text": "Section (B) 11,09 Supérieure HA 12+HA12 renfort 20cm",
+        "role_note": "demand = design input; adopted ferraillage in same row = historical reference only"
+      },
+      {
+        "section": "K",
+        "position": "supérieure",
+        "value_cm2_m": 7.46,
+        "source_page": 8,
+        "source_text": "Section (K) 7,46 Supérieure HA12+HA10renfort 20cm",
+        "role_note": "demand = design input; adopted ferraillage in same row = historical reference only"
+      },
+      {
+        "section": "C",
+        "position": "inférieure",
+        "value_cm2_m": 3.82,
+        "source_page": 8,
+        "source_text": "Radier Section (C) 3,82 Inférieure HA12 20cm",
+        "role_note": "demand = design input; adopted ferraillage in same row = historical reference only"
+      },
+      {
+        "section": "D",
+        "position": "inférieure",
+        "value_cm2_m": 11.26,
+        "source_page": 8,
+        "source_text": "Section (D) 11,26 Inférieure HA 12+HA12 renfort 20cm",
+        "role_note": "demand = design input; adopted ferraillage in same row = historical reference only"
+      },
+      {
+        "section": "B",
+        "position": null,
+        "value_cm2_m": 2.45,
+        "source_page": 8,
+        "source_text": "Section (B) 2,45 HA8 20cm",
+        "role_note": "demand = design input; adopted ferraillage in same row = historical reference only"
+      },
+      {
+        "section": "D",
+        "position": null,
+        "value_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Piédroits Section (D) 1,97 HA8 20cm",
+        "role_note": "demand = design input; adopted ferraillage in same row = historical reference only"
+      },
+      {
+        "section": "M",
+        "position": "intérieure",
+        "value_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Section (M) 1,97 Intérieure HA8 20cm",
+        "role_note": "demand = design input; adopted ferraillage in same row = historical reference only"
+      }
+    ]
+  }
 }

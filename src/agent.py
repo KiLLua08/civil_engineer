@@ -9,14 +9,15 @@ No fake engineering fallbacks. No sample documents.
 If required data is missing, generation stops with a clear error.
 """
 import json
-from typing import Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from pathlib import Path
 from datetime import datetime
 
 from .dataset_index import build_dataset_index
-from .extractor import ProjectExtractor
+from .extractor import ProjectExtractor, G_STANDARD
 from .schema import ProjectData
-from .engineering_calc import StructuralCalc, FerraillageValidator, BAEL91
+from .engineering_calc import BAEL91
+from .flexural_design import size_sections, FlexuralDesignResult
 from .ferraillage_generator import (
     DalotDXFGenerator, NomenclatureGenerator, DrawingConfig
 )
@@ -38,6 +39,8 @@ class CivilAgent:
         "materials.fc28",
         "materials.fe",
         "materials.enrobage",
+        # Phase 1: the NC's own minimum-steel value is a design input.
+        "calculations.as_min_nc_cm2_m",
     ]
 
     def __init__(self, data_dir: str = "./data", output_dir: str = "./output"):
@@ -102,18 +105,31 @@ class CivilAgent:
             )
             return result
 
-        print("[STEP 2] Performing engineering calculations...")
-        calc_report = self._run_calculations(project_data)
-        result["calculation_report"] = calc_report
-
-        print("[STEP 3] Designing reinforcement...")
-        schedule = self._design_reinforcement(project_data, calc_report)
-        result["reinforcement_schedule"] = schedule
+        calcs = project_data.calculations
+        if not calcs or not calcs.as_required_by_section:
+            result["error"] = (
+                "No per-section steel demands (As_required) extracted from "
+                "the NC 'Ferraillage principal' table. Engineering-driven "
+                "design cannot proceed without them."
+            )
+            return result
 
         artifact_dir = self.output_dir / "artifacts" / project_id.replace(".", "_")
         artifact_dir.mkdir(parents=True, exist_ok=True)
 
-        print("[STEP 4] Generating DXF drawing...")
+        print("[STEP 2] Performing engineering calculations...")
+        calc_report = self._run_calculations(project_data)
+        result["calculation_report"] = calc_report
+
+        print("[STEP 3] Designing reinforcement (engineering-driven)...")
+        schedule, eng_report = self._design_reinforcement(project_data, calc_report)
+        result["reinforcement_schedule"] = schedule
+        result["shear_verification"] = eng_report["shear_verification"]
+
+        self._write_engineering_report(eng_report, artifact_dir)
+
+        print("[STEP 4] Generating DXF drawing (layout unchanged - NOT yet "
+              "engineering-valid)...")
         dxf_path = self._generate_dxf(project_data, schedule, artifact_dir)
         result["dxf_path"] = str(dxf_path)
 
@@ -121,9 +137,9 @@ class CivilAgent:
         nom_path = self._generate_nomenclature(project_data, schedule, artifact_dir)
         result["nomenclature_path"] = str(nom_path)
 
-        print("[STEP 6] Validating against historical FR...")
+        print("[STEP 6] Validating against historical references...")
         validation = self._validate_against_historical(
-            project_data, schedule, project_record
+            project_data, schedule, eng_report, project_record
         )
         result["validation_report"] = validation
 
@@ -146,129 +162,388 @@ class CivilAgent:
         return missing
 
     def _run_calculations(self, project_data: ProjectData) -> Dict:
-        """Run deterministic BAEL91 engineering calculations."""
+        """
+        Build the calculation input report.
+
+        Phase 1 policy (audit requirement 8): only parameters actually
+        consumed by the design are emitted. fcd/fyd/min-ratio placeholders
+        were removed; when moment-driven sizing lands, the BAEL parameters
+        it truly needs (e.g. fbu = 0.85*fc28/(theta*gamma_b)) will be
+        introduced at that point.
+        """
         geo = project_data.geometry
         mat = project_data.materials
         calcs = project_data.calculations
-
-        calc = StructuralCalc(
-            fc28=mat.fc28,
-            fe=mat.fe,
-            enrobage=mat.enrobage
-        )
-
-        reinforcement_calc = calc.calculate_dalot_reinforcement(
-            largeur=geo.largeur,
-            hauteur=geo.hauteur,
-            epaisseur=geo.epaisseur,
-            spacing=0.20,
-            diameter=10
-        )
 
         report = {
             "input": {
                 "largeur_m": geo.largeur,
                 "hauteur_m": geo.hauteur,
+                # longitudinal dimension: NOT extracted -> never invented.
+                # All quantities are therefore expressed per metre run.
+                "longueur_m": getattr(geo, "longueur", None),
                 "epaisseur_m": geo.epaisseur,
                 "fc28_mpa": mat.fc28,
                 "fe_mpa": mat.fe,
+                # SLS admissible steel stress (250 MPa in OH1.1) is NOT fe:
+                # it is deliberately not part of the design inputs.
+                "sls_steel_stress_note": (
+                    "sigma_s_adm from NC is a serviceability stress limit, "
+                    "not the steel grade; excluded from ULS design inputs."
+                ),
                 "enrobage_cm": mat.enrobage,
             },
-            "reinforcement_calc": reinforcement_calc,
-            "shear_check": None,
+            "extracted_demands": {
+                "as_min_nc_cm2_m": calcs.as_min_nc_cm2_m,
+                "as_required_by_section": [
+                    {
+                        "part": s.part,
+                        "section": s.section,
+                        "position": s.position,
+                        "as_required_cm2_m": s.as_required_cm2_m,
+                        "source_page": s.source_page,
+                        "historical_adopted_ferraillage": (
+                            s.historical_adopted_ferraillage
+                        ),
+                    }
+                    for s in calcs.as_required_by_section
+                ],
+            },
+            "shear_input": {
+                "qmax_t_ml": calcs.qmax_t_ml,
+                "qmax_kn_m": calcs.qmax_kn_m,
+                "tau_u_max_mpa_extracted": calcs.tau_u_max_mpa,
+                "tau_lim_mpa_extracted": calcs.tau_lim_mpa,
+            },
             "design_parameters": {
                 "concrete_class": BAEL91.concrete_class(mat.fc28),
                 "steel_class": BAEL91.steel_class(mat.fe),
-                "fcd_mpa": round(BAEL91.design_concrete(mat.fc28), 2),
-                "fyd_mpa": round(BAEL91.design_steel(mat.fe), 2),
-                "smin_ratio": round(BAEL91.min_reinforcement_ratio(mat.fc28, mat.fe), 4),
+                "note": (
+                    "Labels only. No unused BAEL parameters are calculated "
+                    "in Phase 1."
+                ),
             },
-            "source": "BAEL91 deterministic calculation",
+            "quantity_representation": {
+                "basis": "per_metre_run",
+                "reason": (
+                    "geometry.longueur unavailable in source documents; "
+                    "absolute bar counts and total structure weight are "
+                    "not computed (audit requirement 6)."
+                ),
+            },
+            "source": "NC-extracted demands + BAEL91-consistent selection",
         }
-
-        if calcs and calcs.tau_max and calcs.tau_lim:
-            report["shear_check"] = calc.verify_shear(
-                calcs.tau_max, calcs.tau_lim, calcs.qmax or 0.0
-            )
-
         return report
+
+    # -- zone mapping -----------------------------------------------------
+
+    ZONE_BY_POSITION = [
+        ("sup", "SUP"),
+        ("inf", "INF"),
+        ("int", "LAT"),
+        ("ext", "LAT"),
+    ]
+
+    @classmethod
+    def _zone_for_position(
+        cls, position: Optional[str], part: Optional[str] = None
+    ) -> Optional[str]:
+        if position:
+            pos = position.lower()
+            for token, zone in cls.ZONE_BY_POSITION:
+                if token in pos:
+                    return zone
+        # Wall rows may omit the nappe keyword - map by element part.
+        if part and "pi" in part.lower() and "droit" in part.lower():
+            return "LAT"
+        return None
 
     def _design_reinforcement(
         self, project_data: ProjectData, calc_report: Dict
-    ) -> Dict:
+    ) -> Tuple[Dict, Dict]:
         """
-        Generate reinforcement schedule from calculation results.
+        Engineering-driven reinforcement design.
 
-        Every decision must have a source:
-        - extracted from NC
-        - derived by engineering calculation
-        - minimum reinforcement rule
-        - geometric constraint
+        Authoritative path:
+          NC As_required per section + NC As_min
+          -> catalogue selection (standard products, NOT historical data)
+          -> same-basis verification (cm2/m vs cm2/m)
+          -> shear verification tau_u <= tau_lim
+          -> schedule zones (per-metre quantities)
+
+        Returns (schedule, engineering_report).
         """
         geo = project_data.geometry
         mat = project_data.materials
-        reinf_calc = calc_report["reinforcement_calc"]
-        design = calc_report["design_parameters"]
+        calcs = project_data.calculations
+
+        cover_m = mat.enrobage / 100.0 if mat.enrobage else None
+
+        results = size_sections(
+            calcs.as_required_by_section,
+            as_min_cm2_m=calcs.as_min_nc_cm2_m,
+            h_m=geo.epaisseur,
+            cover_m=cover_m,
+            fc28_mpa=mat.fc28,
+            fe_mpa=mat.fe,
+        )
+
+        # ---- group designed sections into drawable zones ------------------
+        groups: Dict[str, List[FlexuralDesignResult]] = {
+            "SUP": [], "INF": [], "LAT": []
+        }
+        for res in results:
+            zone = self._zone_for_position(res.position, res.part)
+            if zone:
+                groups[zone].append(res)
+
+        length_sup_inf = geo.largeur + 2 * cover_m if (
+            geo.largeur and cover_m
+        ) else None
+
+        zones = []
+        unresolved_sections = []
+        for zone_id in ("SUP", "INF", "LAT"):
+            members = sorted(
+                groups[zone_id],
+                key=lambda r: (r.as_required_cm2_m or 0.0),
+                reverse=True,
+            )
+            if not members:
+                continue
+            gov = members[0]
+
+            # Infeasible demand (no catalogue combination): the failure is
+            # already reflected in all_sections_verified -> design_satisfied
+            # False. No zone can be emitted without a selected bar.
+            if not gov.diameter_mm or not gov.spacing_m:
+                unresolved_sections.extend(r.section_id for r in members)
+                continue
+
+            member_ids = [r.section_id for r in members]
+
+            if zone_id == "LAT":
+                bar_length = geo.hauteur
+            else:
+                bar_length = length_sup_inf
+
+            bars_per_ml = round(gov.bars_per_ml, 2)
+            kg_per_m_bar = BAEL91.weight_per_meter(gov.diameter_mm)
+            weight_per_ml = round(kg_per_m_bar * bar_length * bars_per_ml, 2)
+
+            zones.append({
+                "zone_id": zone_id,
+                "position": zone_id,
+                "description": (
+                    f"{zone_id} layer - sections {', '.join(member_ids)} "
+                    f"(governing: {gov.section_id})"
+                ),
+                # DXF/nomenclature compatibility fields.
+                "bar_diameter_mm": gov.diameter_mm,
+                "bar_count": bars_per_ml,
+                "bar_length_m": round(bar_length, 3),
+                # Per-metre engineering representation (audit req. 6).
+                "quantity_basis": "per_metre_run",
+                "spacing_m": gov.spacing_m,
+                "bars_per_ml": bars_per_ml,
+                "weight_kg_per_ml": weight_per_ml,
+                "as_required_cm2_m": gov.as_required_cm2_m,
+                "as_provided_cm2_m": gov.provided_cm2_m,
+                "verification_status": (
+                    "PASS" if gov.verification.get("satisfied") else "FAIL"
+                ),
+                "section_ids": member_ids,
+                "source": (
+                    f"As_required {gov.as_required_cm2_m} cm2/m <- NC table "
+                    f"p.{gov.source_page} | selection HA{gov.diameter_mm}@"
+                    f"{gov.spacing_m} m <- standard catalogue | provided "
+                    f"{gov.provided_cm2_m} cm2/m"
+                ),
+            })
+
+        # ---- shear verification -------------------------------------------
+        shear = self._compute_shear_check(project_data, results)
+
+        all_verified = all(
+            r.verification.get("satisfied") for r in results
+        )
+        design_satisfied = bool(
+            all_verified and shear.get("verdict") == "PASS"
+        )
 
         schedule = {
             "project_id": project_data.project_id,
-            "design_source": "BAEL91 deterministic calculation",
-            "zones": [],
-            "summary": {},
+            "design_source": (
+                "engineering-driven: NC section demands + catalogue sizing"
+            ),
+            "verification_basis": "section_wise_per_metre",
+            "zones": zones,
+            "summary": {
+                "sections_evaluated": len(results),
+                "all_sections_verified": all_verified,
+                "unresolved_section_ids": unresolved_sections,
+                "shear_verdict": shear.get("verdict"),
+                # Cannot be true merely because total steel exceeds a
+                # per-metre minimum: there is NO total-based comparison.
+                "design_satisfied": design_satisfied,
+                "total_weight_kg_per_ml_listed_zones": round(
+                    sum(z["weight_kg_per_ml"] for z in zones), 2
+                ),
+                "weight_caveat": (
+                    "Sum over listed single-layer zones only; wall count "
+                    "and multi-nappe multiplication NOT applied (longueur "
+                    "unknown - absolute totals intentionally omitted)."
+                ),
+                "concrete_class": BAEL91.concrete_class(mat.fc28),
+                "steel_class": BAEL91.steel_class(mat.fe),
+            },
         }
 
-        zones = [
-            {
-                "zone_id": "SUP",
-                "description": "Reinforcement superieure (dalot)",
-                "position": "SUP",
-                "bar_diameter_mm": reinf_calc["sup"]["diameter"],
-                "bar_count": reinf_calc["sup"]["nb"],
-                "bar_length_m": reinf_calc["sup"]["length"],
-                "spacing_m": geo.largeur / reinf_calc["sup"]["nb"] if reinf_calc["sup"]["nb"] > 0 else 0,
-                "area_cm2": round(reinf_calc["sup"]["area"], 2),
-                "weight_kg": round(reinf_calc["sup"]["weight"], 2),
-                "source": "BAEL91 calculation - sup reinforcement",
-            },
-            {
-                "zone_id": "INF",
-                "description": "Reinforcement inferieure (dalot)",
-                "position": "INF",
-                "bar_diameter_mm": reinf_calc["inf"]["diameter"],
-                "bar_count": reinf_calc["inf"]["nb"],
-                "bar_length_m": reinf_calc["inf"]["length"],
-                "spacing_m": geo.largeur / reinf_calc["inf"]["nb"] if reinf_calc["inf"]["nb"] > 0 else 0,
-                "area_cm2": round(reinf_calc["inf"]["area"], 2),
-                "weight_kg": round(reinf_calc["inf"]["weight"], 2),
-                "source": "BAEL91 calculation - inf reinforcement",
-            },
-            {
-                "zone_id": "LAT",
-                "description": "Reinforcement laterale (dalot)",
-                "position": "LAT",
-                "bar_diameter_mm": reinf_calc["lateral"]["diameter"],
-                "bar_count": reinf_calc["lateral"]["nb"],
-                "bar_length_m": reinf_calc["lateral"]["length"],
-                "spacing_m": geo.hauteur / reinf_calc["lateral"]["nb"] if reinf_calc["lateral"]["nb"] > 0 else 0,
-                "area_cm2": round(reinf_calc["lateral"]["area"], 2),
-                "weight_kg": round(reinf_calc["lateral"]["weight"], 2),
-                "source": "BAEL91 calculation - lateral reinforcement",
-            },
-        ]
-
-        schedule["zones"] = zones
-
-        schedule["summary"] = {
-            "total_bars": sum(z["bar_count"] for z in zones),
-            "total_area_cm2": round(reinf_calc["total_area"], 2),
-            "total_weight_kg": round(reinf_calc["total_weight"], 2),
-            "as_min_required_cm2": round(reinf_calc["as_min_required"], 2),
-            "design_satisfied": reinf_calc["total_area"] >= reinf_calc["as_min_required"],
-            "concrete_class": design["concrete_class"],
-            "steel_class": design["steel_class"],
+        eng_report = {
+            "project_id": project_data.project_id,
+            "timestamp": datetime.now().isoformat(),
+            "status": "phase1_engineering_driven",
+            "validity_claim": (
+                "NOT claimed engineering-valid. Moment-driven sizing and "
+                "detailed arrangement pending (Phase 2)."
+            ),
+            "materials": calc_report["input"],
+            "flexural_designs": [r.to_dict() for r in results],
+            "shear_verification": shear,
+            "assumptions": [
+                "Bar catalogue (HA diameters x spacings) is an industry-"
+                "standard assumption, independent of historical documents.",
+                "Selection rule: minimal provided As >= requirement; ties "
+                "-> larger spacing then smaller diameter.",
+                "Quantities expressed per metre run (longueur unknown).",
+                "Shear d_eff = epaisseur - cover - phi_governing/2.",
+            ],
+            "missing_or_pending": [
+                "Moment envelope extraction (Mu/Ms per section).",
+                "Detailed bar arrangement / renfort handling.",
+                "geometry.longueur (blocks absolute quantities by design).",
+            ],
         }
 
-        return schedule
+        return schedule, eng_report
+
+    def _compute_shear_check(
+        self,
+        project_data: ProjectData,
+        flex_results: List[FlexuralDesignResult],
+    ) -> Dict[str, Any]:
+        """
+        BAEL91 shear verification: tau_u <= tau_lim.
+
+        tau_u recomputed as Qu/(b*d) on a 1 m strip with
+        d = epaisseur - cover - phi/2 (phi of the governing inferior layer;
+        falls back to the largest selected diameter).
+        The NC-stated tau_u_max is carried alongside for cross-checking.
+        """
+        calcs = project_data.calculations
+        geo = project_data.geometry
+        mat = project_data.materials
+
+        block: Dict[str, Any] = {
+            "method": "BAEL91 A.5.1 - tau_u <= tau_lim",
+            "qmax_t_ml": calcs.qmax_t_ml,
+            "qmax_kn_m": calcs.qmax_kn_m,
+            "tau_u_max_extracted_mpa": calcs.tau_u_max_mpa,
+            "tau_lim_extracted_mpa": calcs.tau_lim_mpa,
+            "provenance": {
+                k: v for k, v in (calcs.provenance or {}).items()
+                if k in ("qmax", "tau_u_max_mpa", "tau_lim_mpa")
+            },
+        }
+
+        if (
+            calcs.qmax_t_ml is None
+            and calcs.tau_u_max_mpa is None
+        ):
+            block.update({
+                "verdict": "NOT_EXTRACTED",
+                "shear_reinforcement_required": None,
+                "reason": "no shear data extracted from NC",
+            })
+            return block
+
+        checks = []
+
+        # Cross-check 1: extracted values against each other.
+        if (
+            calcs.tau_u_max_mpa is not None
+            and calcs.tau_lim_mpa is not None
+        ):
+            ok = calcs.tau_u_max_mpa <= calcs.tau_lim_mpa
+            checks.append({
+                "check": "extracted_tau_u <= extracted_tau_lim",
+                "tau_u_mpa": calcs.tau_u_max_mpa,
+                "tau_lim_mpa": calcs.tau_lim_mpa,
+                "pass": ok,
+            })
+
+        # Cross-check 2: recompute tau_u from Qmax with OUR geometry/d.
+        if calcs.qmax_kn_m is not None and geo.epaisseur:
+            inf_results = [
+                r for r in flex_results
+                if r.position and "inf" in (r.position or "").lower()
+                and r.diameter_mm
+            ]
+            pool = inf_results or [
+                r for r in flex_results if r.diameter_mm
+            ]
+            phi_mm = max(r.diameter_mm for r in pool) if pool else None
+            cover_m = mat.enrobage / 100.0 if mat.enrobage else 0.0
+            if phi_mm is not None:
+                d_eff = geo.epaisseur - cover_m - phi_mm / 2000.0
+                b_strip = 1.0
+                tau_u_recomputed = round(
+                    calcs.qmax_kn_m / (b_strip * d_eff) / 1000.0, 3
+                )
+                lim = calcs.tau_lim_mpa
+                ok = (
+                    tau_u_recomputed <= lim
+                    if lim is not None else None
+                )
+                checks.append({
+                    "check": "recomputed_tau_u <= tau_lim",
+                    "formula": "tau_u = Qu / (b * d), Qu = qmax_kn_m",
+                    "d_eff_m": round(d_eff, 4),
+                    "phi_mm": phi_mm,
+                    "phi_selection": (
+                        "governing inferior layer" if inf_results
+                        else "largest selected diameter (fallback)"
+                    ),
+                    "b_strip_m": b_strip,
+                    "tau_u_recomputed_mpa": tau_u_recomputed,
+                    "tau_lim_mpa": lim,
+                    "pass": ok,
+                })
+
+        block["checks"] = checks
+        evaluated = [c for c in checks if c.get("pass") is not None]
+        verdict = (
+            "PASS" if evaluated and all(c["pass"] for c in evaluated)
+            else ("FAIL" if evaluated else "NOT_EVALUATED")
+        )
+        block["verdict"] = verdict
+        block["shear_reinforcement_required"] = (
+            None if verdict != "FAIL" else True
+        )
+        if verdict == "PASS":
+            block["shear_reinforcement_required"] = False
+            block["basis"] = (
+                "BAEL91 A.5.2,2: tau_u <= tau_lim (no reprise de "
+                "betonnage) -> no calculated shear reinforcement"
+            )
+        return block
+
+    def _write_engineering_report(self, eng_report: Dict, artifact_dir: Path):
+        """Persist engineering_calculation_report.json."""
+        filepath = artifact_dir / "engineering_calculation_report.json"
+        with open(filepath, "w", encoding="utf-8") as f:
+            json.dump(eng_report, f, indent=2, ensure_ascii=False, default=str)
+        print(f"  Saved: {filepath}")
 
     def _generate_dxf(
         self,
@@ -321,7 +596,10 @@ class CivilAgent:
                 count=zone["bar_count"],
             )
 
-        title = f"Nomenclature Ferraille - {project_data.project_id}"
+        title = (
+            f"Nomenclature Ferraille - {project_data.project_id} "
+            f"(quantites par metre lineaire)"
+        )
         nomenclature.generate_excel(str(nom_path), title)
 
         return nom_path
@@ -330,13 +608,19 @@ class CivilAgent:
         self,
         project_data: ProjectData,
         schedule: Dict,
+        eng_report: Dict,
         project_record: Dict,
     ) -> Dict:
         """
-        Compare generated reinforcement against historical FR.
+        Validation against historical references.
 
-        The historical FR is evaluation reference only.
-        For scanned FR files, comparison is limited to what's available.
+        Two independent layers:
+        1. NC adopted solution (section II.6) - HISTORICAL REFERENCE ONLY.
+           Same unit basis: generated As_provided [cm2/m] vs NC As_required
+           and the adopted arrangement text, per section. This works even
+           when the FR is scanned.
+        2. Historical FR drawing - evaluation reference; requires OCR when
+           scanned (currently all corpus FRs are scanned).
         """
         validation = {
             "project_id": project_data.project_id,
@@ -346,36 +630,125 @@ class CivilAgent:
             "status": "pending",
         }
 
+        # ---- layer 1: NC adopted solution as historical reference --------
+        designs = eng_report.get("flexural_designs", [])
+        per_section = []
+        for d in designs:
+            src = d.get("extracted_input", {})
+            prov = d.get("provenance_detail", {}).get("source", {})
+            per_section.append({
+                "section_id": d["section_id"],
+                "nc_as_required_cm2_m": src.get("as_required_cm2_m"),
+                "generated_as_provided_cm2_m": d.get(
+                    "provided_reinforcement", {}
+                ).get("as_provided_cm2_m"),
+                "covers_demand": (
+                    d.get("verification", {}).get("checks", {})
+                    .get("vs_required", {}).get("status")
+                ),
+                "nc_adopted_ferraillage_historical": src.get(
+                    "historical_adopted_ferraillage"
+                ),
+                "generated_selection": (
+                    f"HA{d.get('design_decision', {}).get('diameter_mm')}"
+                    f"@{d.get('design_decision', {}).get('spacing_m')} m"
+                ),
+                "source_page": prov.get("page"),
+            })
+
+        validation["historical_adopted_reference"] = {
+            "role": (
+                "HISTORICAL REFERENCE ONLY - never a design input "
+                "(audit requirement 1)"
+            ),
+            "unit_basis": "cm2_per_metre_width",
+            "per_section": per_section,
+        }
+
+        # ---- layer 2: historical FR drawing ------------------------------
         if not project_record.get("fr_file"):
             validation["status"] = "no_historical_fr"
             return validation
 
-        if project_data.fr_extracted:
-            validation["historical_fr_scanned"] = project_data.fr_extracted.is_scanned
-
-            if project_data.fr_extracted.is_scanned:
-                validation["status"] = "scanned_fr_not_comparable"
-                validation["comparison"] = {
-                    "note": (
-                        "Historical FR is scanned. "
-                        "Text-based comparison not possible without OCR."
-                    )
-                }
-                return validation
-
-            if project_data.reinforcement and project_data.reinforcement.bars:
-                generated_bars = schedule["summary"]["total_bars"]
-                historical_bars = len(project_data.reinforcement.bars)
-                validation["comparison"] = {
-                    "generated_bar_count": generated_bars,
-                    "historical_bar_count": historical_bars,
-                    "bar_count_match": generated_bars == historical_bars,
-                }
-                validation["status"] = "compared"
-            else:
-                validation["status"] = "no_historical_bars_extracted"
-        else:
+        if not project_data.fr_extracted:
             validation["status"] = "fr_extraction_failed"
+            return validation
+
+        validation["historical_fr_scanned"] = project_data.fr_extracted.is_scanned
+
+        if project_data.fr_extracted.is_scanned:
+            validation["status"] = "scanned_fr_not_comparable"
+            validation["comparison"] = {
+                "note": (
+                    "Historical FR is scanned. "
+                    "Text-based comparison not possible without OCR."
+                ),
+                "generated_schedule_summary": schedule["summary"],
+            }
+            return validation
+
+        if not project_data.reinforcement or not project_data.reinforcement.bars:
+            validation["status"] = "no_historical_bars_extracted"
+            return validation
+
+        hist_bars = project_data.reinforcement.bars
+        gen_zones = schedule.get("zones", [])
+
+        hist_by_diameter = {}
+        for b in hist_bars:
+            if b.diameter is not None:
+                hist_by_diameter.setdefault(b.diameter, []).append(b)
+
+        gen_by_diameter = {}
+        for z in gen_zones:
+            d = z["bar_diameter_mm"]
+            gen_by_diameter.setdefault(d, []).append(z)
+
+        all_diameters = sorted(set(list(hist_by_diameter.keys()) + list(gen_by_diameter.keys())))
+
+        per_diameter = []
+        for d in all_diameters:
+            h_count = len(hist_by_diameter.get(d, []))
+            g_zones = gen_by_diameter.get(d, [])
+            # Generated counts are PER METRE RUN - never comparable to the
+            # historical ABSOLUTE bar counts (audit requirement 6).
+            g_per_ml = round(
+                sum(z.get("bars_per_ml", 0) or z["bar_count"] for z in g_zones), 2
+            )
+
+            h_spacing_values = [b.spacing for b in hist_by_diameter.get(d, []) if b.spacing is not None]
+            h_avg_spacing = round(sum(h_spacing_values) / len(h_spacing_values), 4) if h_spacing_values else None
+
+            g_spacing_values = [z["spacing_m"] for z in g_zones if z.get("spacing_m")]
+            g_avg_spacing = round(sum(g_spacing_values) / len(g_spacing_values), 4) if g_spacing_values else None
+
+            per_diameter.append({
+                "diameter_mm": d,
+                "historical_bar_count_absolute": h_count,
+                "generated_bars_per_ml": g_per_ml,
+                "count_comparison": "not_evaluated (absolute vs per-metre basis)",
+                "historical_avg_spacing_m": h_avg_spacing,
+                "generated_avg_spacing_m": g_avg_spacing,
+                "spacing_match": (
+                    abs(h_avg_spacing - g_avg_spacing) < 0.02
+                    if h_avg_spacing and g_avg_spacing
+                    else None
+                ),
+            })
+
+        validation["comparison"] = {
+            "comparison_basis_note": (
+                "Historical FR bar counts are absolute; generated quantities "
+                "are per metre run (geometry.longueur unknown). Absolute "
+                "count equality is intentionally NOT evaluated."
+            ),
+            "per_diameter": per_diameter,
+            "diameters_in_historical": sorted(hist_by_diameter.keys()),
+            "diameters_in_generated": sorted(gen_by_diameter.keys()),
+            "diameter_set_match": sorted(hist_by_diameter.keys()) == sorted(gen_by_diameter.keys()),
+            "generated_schedule_summary": schedule["summary"],
+        }
+        validation["status"] = "compared"
 
         return validation
 
@@ -384,8 +757,17 @@ class CivilAgent:
         output = {
             "project_id": result["project_id"],
             "timestamp": datetime.now().isoformat(),
+            "engineering_validity_claim": (
+                "Phase 1 engineering-driven sizing; NOT claimed fully "
+                "engineering-valid (moment-driven design pending)."
+            ),
             "calculation_report": result["calculation_report"],
             "reinforcement_schedule": result["reinforcement_schedule"],
+            # Requirement 7: shear verification must appear explicitly.
+            "shear_verification": result.get("shear_verification"),
+            "engineering_report_path": str(
+                artifact_dir / "engineering_calculation_report.json"
+            ),
             "dxf_path": result["dxf_path"],
             "nomenclature_path": result["nomenclature_path"],
             "validation_report": result["validation_report"],

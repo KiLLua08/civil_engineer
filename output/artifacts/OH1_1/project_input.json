@@ -16,16 +16,123 @@
   },
   "materials": {
     "fc28_mpa": 25.0,
-    "fe_mpa": 250.0,
+    "fe_mpa": 500.0,
     "enrobage_cm": 4.0
   },
   "calculations": {
-    "tau_max_mpa": null,
-    "tau_lim_mpa": null,
-    "qmax_kn": null,
-    "as_min_cm2": null,
-    "as_max_cm2": null,
-    "mu": null
+    "tau_max": null,
+    "tau_lim": null,
+    "qmax": null,
+    "as_min": null,
+    "as_max": null,
+    "mu": null,
+    "qmax_t_ml": 19.16,
+    "qmax_kn_m": 187.96,
+    "tau_u_max_mpa": 0.94,
+    "tau_lim_mpa": 1.17,
+    "as_min_nc_cm2_m": 1.97,
+    "as_required_by_section": [
+      {
+        "part": null,
+        "section": "I",
+        "position": "inférieure",
+        "as_required_cm2_m": 6.8,
+        "source_page": 8,
+        "source_text": "Section (I) 6,80 Inférieure HA10+HA10 renfort 20cm",
+        "historical_adopted_ferraillage": "HA10+HA10"
+      },
+      {
+        "part": "traverse",
+        "section": "A",
+        "position": "supérieure",
+        "as_required_cm2_m": 4.42,
+        "source_page": 8,
+        "source_text": "Traverse Section (A) 4,42 Supérieure HA12 20cm",
+        "historical_adopted_ferraillage": "HA12"
+      },
+      {
+        "part": null,
+        "section": "B",
+        "position": "supérieure",
+        "as_required_cm2_m": 11.09,
+        "source_page": 8,
+        "source_text": "Section (B) 11,09 Supérieure HA 12+HA12 renfort 20cm",
+        "historical_adopted_ferraillage": "HA 12+HA12"
+      },
+      {
+        "part": null,
+        "section": "K",
+        "position": "supérieure",
+        "as_required_cm2_m": 7.46,
+        "source_page": 8,
+        "source_text": "Section (K) 7,46 Supérieure HA12+HA10renfort 20cm",
+        "historical_adopted_ferraillage": "HA12+HA10"
+      },
+      {
+        "part": "radier",
+        "section": "C",
+        "position": "inférieure",
+        "as_required_cm2_m": 3.82,
+        "source_page": 8,
+        "source_text": "Radier Section (C) 3,82 Inférieure HA12 20cm",
+        "historical_adopted_ferraillage": "HA12"
+      },
+      {
+        "part": null,
+        "section": "D",
+        "position": "inférieure",
+        "as_required_cm2_m": 11.26,
+        "source_page": 8,
+        "source_text": "Section (D) 11,26 Inférieure HA 12+HA12 renfort 20cm",
+        "historical_adopted_ferraillage": "HA 12+HA12"
+      },
+      {
+        "part": null,
+        "section": "B",
+        "position": null,
+        "as_required_cm2_m": 2.45,
+        "source_page": 8,
+        "source_text": "Section (B) 2,45 HA8 20cm",
+        "historical_adopted_ferraillage": "HA8"
+      },
+      {
+        "part": "piédroits",
+        "section": "D",
+        "position": null,
+        "as_required_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Piédroits Section (D) 1,97 HA8 20cm",
+        "historical_adopted_ferraillage": "HA8"
+      },
+      {
+        "part": null,
+        "section": "M",
+        "position": "intérieure",
+        "as_required_cm2_m": 1.97,
+        "source_page": 8,
+        "source_text": "Section (M) 1,97 Intérieure HA8 20cm",
+        "historical_adopted_ferraillage": "HA8"
+      }
+    ],
+    "provenance": {
+      "tau_u_max_mpa": {
+        "page": 8,
+        "source_text": "lement maximale à l'ELU dans tout l'ouvrage est : τ u max =  0,94 Mpa\nLes différentes parties de l'ouvrage, étant réali"
+      },
+      "as_min_nc_cm2_m": {
+        "page": 8,
+        "source_text": "Section (M) 1,97 Intérieure HA8 20cm\nLa section d'acier minimale A = 1,97 cm²\ns,min\nII.7 – Ferraillage de répartition\nPour"
+      },
+      "tau_lim_mpa": {
+        "page": 8,
+        "source_text": "rentes parties de l'ouvrage, étant réalisées sans reprise de bétonnage sur leurs épaisseur et 1,17 Mpa\nalors aucune armature d’effort tranchant n’est né"
+      },
+      "qmax": {
+        "page": 8,
+        "source_text": "Qmax (t/ml) = 19,16",
+        "formula": "qmax_t_ml * 9.81"
+      }
+    }
   },
   "reinforcement_extracted": {
     "bar_count": 0,

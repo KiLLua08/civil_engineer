@@ -30,12 +30,22 @@ class BAEL91:
     
     @staticmethod
     def steel_class(fe: float) -> str:
-        """Determine steel class from fe"""
-        if fe >= 500:
-            return "B500B"
-        elif fe >= 400:
-            return "B400B"
-        return "B500A"
+        """Map yield strength (MPa) to the French grade designation used
+        in the historical documents (NF A 35-015: FeE215/235/400/500).
+
+        Example from NC OH1.1: 'Acier Haute Adhérence Fe E50 f e = 500 Mpa'.
+        """
+        grades = [
+            (500, "Fe E 500"),
+            (400, "Fe E 400"),
+            (250, "Fe E 250"),
+            (235, "Fe E 235"),
+            (215, "Fe E 215"),
+        ]
+        for threshold, name in grades:
+            if fe >= threshold:
+                return name
+        return "Unknown"
     
     @staticmethod
     def design_concrete(fc28: float) -> float:
@@ -147,11 +157,15 @@ class StructuralCalc:
             "Qmax": Qmax
         }
     
-    def generate_rebar_list(self, reinforcement: Dict) -> list:
-        """Generate complete rebar list with repere"""
+    def generate_rebar_list(self, reinforcement: Dict, spacing: float = 0.20) -> list:
+        """Generate complete rebar list with repere.
+
+        spacing must come from NC extraction; the default here is only a
+        fallback for callers that don't provide one.
+        """
         rebars = []
         repere_num = 1
-        
+
         for pos_type in ["sup", "inf", "lateral"]:
             data = reinforcement[pos_type]
             for i in range(data["nb"]):
@@ -160,13 +174,13 @@ class StructuralCalc:
                     diameter=data["diameter"],
                     length=data["length"],
                     position=pos_type.upper(),
-                    spacing=0.20,
+                    spacing=spacing,
                     weight_per_m=self.bael.weight_per_meter(data["diameter"]),
                     total_weight=self.bael.weight_per_meter(data["diameter"]) * data["length"]
                 )
                 rebars.append(rebar)
                 repere_num += 1
-        
+
         return rebars
 
 

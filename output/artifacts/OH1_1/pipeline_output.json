@@ -1,102 +1,238 @@
 {
   "project_id": "OH1.1",
-  "timestamp": "2026-08-22T15:59:28.344458",
+  "timestamp": "2026-08-23T17:58:31.026236",
+  "engineering_validity_claim": "Phase 1 engineering-driven sizing; NOT claimed fully engineering-valid (moment-driven design pending).",
   "calculation_report": {
     "input": {
       "largeur_m": 1.5,
       "hauteur_m": 1.5,
+      "longueur_m": null,
       "epaisseur_m": 0.25,
       "fc28_mpa": 25.0,
-      "fe_mpa": 250.0,
+      "fe_mpa": 500.0,
+      "sls_steel_stress_note": "sigma_s_adm from NC is a serviceability stress limit, not the steel grade; excluded from ULS design inputs.",
       "enrobage_cm": 4.0
     },
-    "reinforcement_calc": {
-      "sup": {
-        "nb": 11,
-        "length": 1.58,
-        "diameter": 10,
-        "area": 0.7853981633974483,
-        "weight": 0.9741293420618552
-      },
-      "inf": {
-        "nb": 11,
-        "length": 1.58,
-        "diameter": 10,
-        "area": 0.7853981633974483,
-        "weight": 0.9741293420618552
-      },
-      "lateral": {
-        "nb": 9,
-        "length": 1.5,
-        "diameter": 10,
-        "area": 0.7853981633974483,
-        "weight": 0.9248063374004954
-      },
-      "total_area": 24.347343065320896,
-      "total_weight": 30.198009603917512,
-      "as_min_required": 5.75
+    "extracted_demands": {
+      "as_min_nc_cm2_m": 1.97,
+      "as_required_by_section": [
+        {
+          "part": "traverse",
+          "section": "I",
+          "position": "inférieure",
+          "as_required_cm2_m": 6.8,
+          "source_page": 8,
+          "historical_adopted_ferraillage": "HA10+HA10"
+        },
+        {
+          "part": "traverse",
+          "section": "A",
+          "position": "supérieure",
+          "as_required_cm2_m": 4.42,
+          "source_page": 8,
+          "historical_adopted_ferraillage": "HA12"
+        },
+        {
+          "part": "traverse",
+          "section": "B",
+          "position": "supérieure",
+          "as_required_cm2_m": 11.09,
+          "source_page": 8,
+          "historical_adopted_ferraillage": "HA 12+HA12"
+        },
+        {
+          "part": "traverse",
+          "section": "K",
+          "position": "supérieure",
+          "as_required_cm2_m": 7.46,
+          "source_page": 8,
+          "historical_adopted_ferraillage": "HA12+HA10"
+        },
+        {
+          "part": "radier",
+          "section": "C",
+          "position": "inférieure",
+          "as_required_cm2_m": 3.82,
+          "source_page": 8,
+          "historical_adopted_ferraillage": "HA12"
+        },
+        {
+          "part": "radier",
+          "section": "D",
+          "position": "inférieure",
+          "as_required_cm2_m": 11.26,
+          "source_page": 8,
+          "historical_adopted_ferraillage": "HA 12+HA12"
+        },
+        {
+          "part": "piédroits",
+          "section": "B",
+          "position": null,
+          "as_required_cm2_m": 2.45,
+          "source_page": 8,
+          "historical_adopted_ferraillage": "HA8"
+        },
+        {
+          "part": "piédroits",
+          "section": "D",
+          "position": null,
+          "as_required_cm2_m": 1.97,
+          "source_page": 8,
+          "historical_adopted_ferraillage": "HA8"
+        },
+        {
+          "part": "piédroits",
+          "section": "M",
+          "position": "intérieure",
+          "as_required_cm2_m": 1.97,
+          "source_page": 8,
+          "historical_adopted_ferraillage": "HA8"
+        }
+      ]
     },
-    "shear_check": null,
+    "shear_input": {
+      "qmax_t_ml": 19.16,
+      "qmax_kn_m": 187.96,
+      "tau_u_max_mpa_extracted": 0.94,
+      "tau_lim_mpa_extracted": 1.17
+    },
     "design_parameters": {
       "concrete_class": "C25/30",
-      "steel_class": "B500A",
-      "fcd_mpa": 16.67,
-      "fyd_mpa": 217.39,
-      "smin_ratio": 0.0023
+      "steel_class": "Fe E 500",
+      "note": "Labels only. No unused BAEL parameters are calculated in Phase 1."
     },
-    "source": "BAEL91 deterministic calculation"
+    "quantity_representation": {
+      "basis": "per_metre_run",
+      "reason": "geometry.longueur unavailable in source documents; absolute bar counts and total structure weight are not computed (audit requirement 6)."
+    },
+    "source": "NC-extracted demands + BAEL91-consistent selection"
   },
   "reinforcement_schedule": {
     "project_id": "OH1.1",
-    "design_source": "BAEL91 deterministic calculation",
+    "design_source": "engineering-driven: NC section demands + catalogue sizing",
+    "verification_basis": "section_wise_per_metre",
     "zones": [
       {
         "zone_id": "SUP",
-        "description": "Reinforcement superieure (dalot)",
         "position": "SUP",
-        "bar_diameter_mm": 10,
-        "bar_count": 11,
+        "description": "SUP layer - sections TRAVERSE-B-supérieure, TRAVERSE-K-supérieure, TRAVERSE-A-supérieure (governing: TRAVERSE-B-supérieure)",
+        "bar_diameter_mm": 16,
+        "bar_count": 5.56,
         "bar_length_m": 1.58,
-        "spacing_m": 0.13636363636363635,
-        "area_cm2": 0.79,
-        "weight_kg": 0.97,
-        "source": "BAEL91 calculation - sup reinforcement"
+        "quantity_basis": "per_metre_run",
+        "spacing_m": 0.18,
+        "bars_per_ml": 5.56,
+        "weight_kg_per_ml": 13.87,
+        "as_required_cm2_m": 11.09,
+        "as_provided_cm2_m": 11.17,
+        "verification_status": "PASS",
+        "section_ids": [
+          "TRAVERSE-B-supérieure",
+          "TRAVERSE-K-supérieure",
+          "TRAVERSE-A-supérieure"
+        ],
+        "source": "As_required 11.09 cm2/m <- NC table p.8 | selection HA16@0.18 m <- standard catalogue | provided 11.17 cm2/m"
       },
       {
         "zone_id": "INF",
-        "description": "Reinforcement inferieure (dalot)",
         "position": "INF",
-        "bar_diameter_mm": 10,
-        "bar_count": 11,
+        "description": "INF layer - sections RADIER-D-inférieure, TRAVERSE-I-inférieure, RADIER-C-inférieure (governing: RADIER-D-inférieure)",
+        "bar_diameter_mm": 12,
+        "bar_count": 10.0,
         "bar_length_m": 1.58,
-        "spacing_m": 0.13636363636363635,
-        "area_cm2": 0.79,
-        "weight_kg": 0.97,
-        "source": "BAEL91 calculation - inf reinforcement"
+        "quantity_basis": "per_metre_run",
+        "spacing_m": 0.1,
+        "bars_per_ml": 10.0,
+        "weight_kg_per_ml": 14.03,
+        "as_required_cm2_m": 11.26,
+        "as_provided_cm2_m": 11.31,
+        "verification_status": "PASS",
+        "section_ids": [
+          "RADIER-D-inférieure",
+          "TRAVERSE-I-inférieure",
+          "RADIER-C-inférieure"
+        ],
+        "source": "As_required 11.26 cm2/m <- NC table p.8 | selection HA12@0.1 m <- standard catalogue | provided 11.31 cm2/m"
       },
       {
         "zone_id": "LAT",
-        "description": "Reinforcement laterale (dalot)",
         "position": "LAT",
-        "bar_diameter_mm": 10,
-        "bar_count": 9,
+        "description": "LAT layer - sections PIÉDROITS-B-, PIÉDROITS-D-, PIÉDROITS-M-intérieure (governing: PIÉDROITS-B-)",
+        "bar_diameter_mm": 8,
+        "bar_count": 5.0,
         "bar_length_m": 1.5,
-        "spacing_m": 0.16666666666666666,
-        "area_cm2": 0.79,
-        "weight_kg": 0.92,
-        "source": "BAEL91 calculation - lateral reinforcement"
+        "quantity_basis": "per_metre_run",
+        "spacing_m": 0.2,
+        "bars_per_ml": 5.0,
+        "weight_kg_per_ml": 2.96,
+        "as_required_cm2_m": 2.45,
+        "as_provided_cm2_m": 2.513,
+        "verification_status": "PASS",
+        "section_ids": [
+          "PIÉDROITS-B-",
+          "PIÉDROITS-D-",
+          "PIÉDROITS-M-intérieure"
+        ],
+        "source": "As_required 2.45 cm2/m <- NC table p.8 | selection HA8@0.2 m <- standard catalogue | provided 2.513 cm2/m"
       }
     ],
     "summary": {
-      "total_bars": 31,
-      "total_area_cm2": 24.35,
-      "total_weight_kg": 30.2,
-      "as_min_required_cm2": 5.75,
+      "sections_evaluated": 9,
+      "all_sections_verified": true,
+      "unresolved_section_ids": [],
+      "shear_verdict": "PASS",
       "design_satisfied": true,
+      "total_weight_kg_per_ml_listed_zones": 30.86,
+      "weight_caveat": "Sum over listed single-layer zones only; wall count and multi-nappe multiplication NOT applied (longueur unknown - absolute totals intentionally omitted).",
       "concrete_class": "C25/30",
-      "steel_class": "B500A"
+      "steel_class": "Fe E 500"
     }
   },
+  "shear_verification": {
+    "method": "BAEL91 A.5.1 - tau_u <= tau_lim",
+    "qmax_t_ml": 19.16,
+    "qmax_kn_m": 187.96,
+    "tau_u_max_extracted_mpa": 0.94,
+    "tau_lim_extracted_mpa": 1.17,
+    "provenance": {
+      "tau_u_max_mpa": {
+        "page": 8,
+        "source_text": "lement maximale à l'ELU dans tout l'ouvrage est : τ u max =  0,94 Mpa\nLes différentes parties de l'ouvrage, étant réali"
+      },
+      "tau_lim_mpa": {
+        "page": 8,
+        "source_text": "rentes parties de l'ouvrage, étant réalisées sans reprise de bétonnage sur leurs épaisseur et 1,17 Mpa\nalors aucune armature d’effort tranchant n’est né"
+      },
+      "qmax": {
+        "page": 8,
+        "source_text": "Qmax (t/ml) = 19,16",
+        "formula": "qmax_t_ml * 9.81"
+      }
+    },
+    "checks": [
+      {
+        "check": "extracted_tau_u <= extracted_tau_lim",
+        "tau_u_mpa": 0.94,
+        "tau_lim_mpa": 1.17,
+        "pass": true
+      },
+      {
+        "check": "recomputed_tau_u <= tau_lim",
+        "formula": "tau_u = Qu / (b * d), Qu = qmax_kn_m",
+        "d_eff_m": 0.204,
+        "phi_mm": 12,
+        "phi_selection": "governing inferior layer",
+        "b_strip_m": 1.0,
+        "tau_u_recomputed_mpa": 0.921,
+        "tau_lim_mpa": 1.17,
+        "pass": true
+      }
+    ],
+    "verdict": "PASS",
+    "shear_reinforcement_required": false,
+    "basis": "BAEL91 A.5.2,2: tau_u <= tau_lim (no reprise de betonnage) -> no calculated shear reinforcement"
+  },
+  "engineering_report_path": "output\\artifacts\\OH1_1\\engineering_calculation_report.json",
   "dxf_path": "output\\artifacts\\OH1_1\\generated_ferraillage.dxf",
   "nomenclature_path": "output\\artifacts\\OH1_1\\nomenclature.xlsx",
   "validation_report": {
@@ -104,9 +240,107 @@
     "has_historical_fr": true,
     "historical_fr_scanned": true,
     "comparison": {
-      "note": "Historical FR is scanned. Text-based comparison not possible without OCR."
+      "note": "Historical FR is scanned. Text-based comparison not possible without OCR.",
+      "generated_schedule_summary": {
+        "sections_evaluated": 9,
+        "all_sections_verified": true,
+        "unresolved_section_ids": [],
+        "shear_verdict": "PASS",
+        "design_satisfied": true,
+        "total_weight_kg_per_ml_listed_zones": 30.86,
+        "weight_caveat": "Sum over listed single-layer zones only; wall count and multi-nappe multiplication NOT applied (longueur unknown - absolute totals intentionally omitted).",
+        "concrete_class": "C25/30",
+        "steel_class": "Fe E 500"
+      }
     },
-    "status": "scanned_fr_not_comparable"
+    "status": "scanned_fr_not_comparable",
+    "historical_adopted_reference": {
+      "role": "HISTORICAL REFERENCE ONLY - never a design input (audit requirement 1)",
+      "unit_basis": "cm2_per_metre_width",
+      "per_section": [
+        {
+          "section_id": "TRAVERSE-I-inférieure",
+          "nc_as_required_cm2_m": 6.8,
+          "generated_as_provided_cm2_m": 7.181,
+          "covers_demand": "PASS",
+          "nc_adopted_ferraillage_historical": "HA10+HA10",
+          "generated_selection": "HA8@0.07 m",
+          "source_page": 8
+        },
+        {
+          "section_id": "TRAVERSE-A-supérieure",
+          "nc_as_required_cm2_m": 4.42,
+          "generated_as_provided_cm2_m": 4.524,
+          "covers_demand": "PASS",
+          "nc_adopted_ferraillage_historical": "HA12",
+          "generated_selection": "HA12@0.25 m",
+          "source_page": 8
+        },
+        {
+          "section_id": "TRAVERSE-B-supérieure",
+          "nc_as_required_cm2_m": 11.09,
+          "generated_as_provided_cm2_m": 11.17,
+          "covers_demand": "PASS",
+          "nc_adopted_ferraillage_historical": "HA 12+HA12",
+          "generated_selection": "HA16@0.18 m",
+          "source_page": 8
+        },
+        {
+          "section_id": "TRAVERSE-K-supérieure",
+          "nc_as_required_cm2_m": 7.46,
+          "generated_as_provided_cm2_m": 7.54,
+          "covers_demand": "PASS",
+          "nc_adopted_ferraillage_historical": "HA12+HA10",
+          "generated_selection": "HA12@0.15 m",
+          "source_page": 8
+        },
+        {
+          "section_id": "RADIER-C-inférieure",
+          "nc_as_required_cm2_m": 3.82,
+          "generated_as_provided_cm2_m": 3.927,
+          "covers_demand": "PASS",
+          "nc_adopted_ferraillage_historical": "HA12",
+          "generated_selection": "HA10@0.2 m",
+          "source_page": 8
+        },
+        {
+          "section_id": "RADIER-D-inférieure",
+          "nc_as_required_cm2_m": 11.26,
+          "generated_as_provided_cm2_m": 11.31,
+          "covers_demand": "PASS",
+          "nc_adopted_ferraillage_historical": "HA 12+HA12",
+          "generated_selection": "HA12@0.1 m",
+          "source_page": 8
+        },
+        {
+          "section_id": "PIÉDROITS-B-",
+          "nc_as_required_cm2_m": 2.45,
+          "generated_as_provided_cm2_m": 2.513,
+          "covers_demand": "PASS",
+          "nc_adopted_ferraillage_historical": "HA8",
+          "generated_selection": "HA8@0.2 m",
+          "source_page": 8
+        },
+        {
+          "section_id": "PIÉDROITS-D-",
+          "nc_as_required_cm2_m": 1.97,
+          "generated_as_provided_cm2_m": 2.011,
+          "covers_demand": "PASS",
+          "nc_adopted_ferraillage_historical": "HA8",
+          "generated_selection": "HA8@0.25 m",
+          "source_page": 8
+        },
+        {
+          "section_id": "PIÉDROITS-M-intérieure",
+          "nc_as_required_cm2_m": 1.97,
+          "generated_as_provided_cm2_m": 2.011,
+          "covers_demand": "PASS",
+          "nc_adopted_ferraillage_historical": "HA8",
+          "generated_selection": "HA8@0.25 m",
+          "source_page": 8
+        }
+      ]
+    }
   },
   "error": null
 }

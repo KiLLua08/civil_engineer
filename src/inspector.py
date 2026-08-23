@@ -65,6 +65,43 @@ def inspect_project(project_id: str, data_dir: str = "./data", output_dir: str =
     return project_data.to_dict()
 
 
+def _calculations_dict(calcs) -> Dict:
+    """Serialize Calculations incl. Phase 1 engineering fields + provenance."""
+    if calcs is None:
+        return None
+    return {
+        # legacy fields
+        "tau_max": calcs.tau_max,
+        "tau_lim": calcs.tau_lim,
+        "qmax": calcs.qmax,
+        "as_min": calcs.as_min,
+        "as_max": calcs.as_max,
+        "mu": calcs.mu,
+        # Phase 1 engineering fields
+        "qmax_t_ml": calcs.qmax_t_ml,
+        "qmax_kn_m": calcs.qmax_kn_m,
+        "tau_u_max_mpa": calcs.tau_u_max_mpa,
+        "tau_lim_mpa": calcs.tau_lim_mpa,
+        "as_min_nc_cm2_m": calcs.as_min_nc_cm2_m,
+        "as_required_by_section": [
+            {
+                "part": s.part,
+                "section": s.section,
+                "position": s.position,
+                "as_required_cm2_m": s.as_required_cm2_m,
+                "source_page": s.source_page,
+                "source_text": s.source_text,
+                # historical reference only - never a design input
+                "historical_adopted_ferraillage": (
+                    s.historical_adopted_ferraillage
+                ),
+            }
+            for s in (calcs.as_required_by_section or [])
+        ],
+        "provenance": calcs.provenance,
+    }
+
+
 def _save_project_input(project: ProjectData, artifact_dir: Path):
     """
     Save project_input.json - the normalized engineering model.
@@ -93,14 +130,7 @@ def _save_project_input(project: ProjectData, artifact_dir: Path):
             "fe_mpa": project.materials.fe if project.materials else None,
             "enrobage_cm": project.materials.enrobage if project.materials else None,
         },
-        "calculations": {
-            "tau_max_mpa": project.calculations.tau_max if project.calculations else None,
-            "tau_lim_mpa": project.calculations.tau_lim if project.calculations else None,
-            "qmax_kn": project.calculations.qmax if project.calculations else None,
-            "as_min_cm2": project.calculations.as_min if project.calculations else None,
-            "as_max_cm2": project.calculations.as_max if project.calculations else None,
-            "mu": project.calculations.mu if project.calculations else None,
-        },
+        "calculations": _calculations_dict(project.calculations),
         "reinforcement_extracted": {
             "bar_count": len(project.reinforcement.bars) if project.reinforcement else 0,
             "bars": [
@@ -197,6 +227,48 @@ def _save_extraction_report(project: ProjectData, artifact_dir: Path):
         "extraction_notes": [],
     }
 
+    # Phase 1 engineering fields with per-field provenance.
+    if project.calculations:
+        data["engineering_extraction"] = {
+            "qmax": {
+                "value_t_ml": project.calculations.qmax_t_ml,
+                "value_kn_m": project.calculations.qmax_kn_m,
+                **(project.calculations.provenance or {}).get("qmax", {}),
+            },
+            "tau_u_max_mpa": {
+                "value": project.calculations.tau_u_max_mpa,
+                **(project.calculations.provenance or {}).get(
+                    "tau_u_max_mpa", {}
+                ),
+            },
+            "tau_lim_mpa": {
+                "value": project.calculations.tau_lim_mpa,
+                **(project.calculations.provenance or {}).get(
+                    "tau_lim_mpa", {}
+                ),
+            },
+            "as_min_nc_cm2_m": {
+                "value": project.calculations.as_min_nc_cm2_m,
+                **(project.calculations.provenance or {}).get(
+                    "as_min_nc_cm2_m", {}
+                ),
+            },
+            "as_required_by_section": [
+                {
+                    "section": s.section,
+                    "position": s.position,
+                    "value_cm2_m": s.as_required_cm2_m,
+                    "source_page": s.source_page,
+                    "source_text": s.source_text,
+                    "role_note": (
+                        "demand = design input; adopted ferraillage in "
+                        "same row = historical reference only"
+                    ),
+                }
+                for s in (project.calculations.as_required_by_section or [])
+            ],
+        }
+
     if project.co_extracted and project.co_extracted.is_scanned:
         data["extraction_notes"].append(
             "CO is scanned - text extraction limited. Geometry extracted from NC instead."
@@ -279,16 +351,7 @@ def _save_nc_json(project: ProjectData, artifact_dir: Path):
         }
 
     if project.calculations:
-        data["calculations"] = {
-            "tau_max": project.calculations.tau_max,
-            "tau_lim": project.calculations.tau_lim,
-            "qmax": project.calculations.qmax,
-            "as_min": project.calculations.as_min,
-            "as_max": project.calculations.as_max,
-            "mu": project.calculations.mu,
-            "source_page": project.calculations.source_page,
-            "source_text": project.calculations.source_text,
-        }
+        data["calculations"] = _calculations_dict(project.calculations)
 
     if project.nc_extracted:
         data["pages_total"] = project.nc_extracted.pages_total
@@ -402,6 +465,24 @@ def _print_extraction_summary(project: ProjectData):
             val = getattr(project.calculations, field, None)
             if val is not None:
                 print(f"  calculations.{field} = {val}")
+        for field in [
+            "qmax_t_ml", "qmax_kn_m", "tau_u_max_mpa",
+            "tau_lim_mpa", "as_min_nc_cm2_m",
+        ]:
+            val = getattr(project.calculations, field, None)
+            if val is not None:
+                print(f"  calculations.{field} = {val}")
+        n_sections = len(project.calculations.as_required_by_section or [])
+        if n_sections:
+            print(
+                f"  calculations.as_required_by_section = {n_sections} "
+                f"sections"
+            )
+            for s in project.calculations.as_required_by_section:
+                print(
+                    f"    [{s.section}] {s.part} {s.position}: "
+                    f"As={s.as_required_cm2_m} cm2/m (p.{s.source_page})"
+                )
     if project.reinforcement and project.reinforcement.bars:
         print(f"  reinforcement.bars = {len(project.reinforcement.bars)} items")
 
