@@ -15,9 +15,13 @@ from datetime import datetime
 
 from .dataset_index import build_dataset_index
 from .extractor import ProjectExtractor, G_STANDARD
-from .schema import ProjectData
+from .schema import ProjectData, ActionsExtraction
 from .engineering_calc import BAEL91
 from .flexural_design import size_sections, FlexuralDesignResult
+from .moment_chain import (
+    reconstruct_els_envelope, compare_envelopes, build_all_section_chains,
+    SECTION_DESIGN_MAP,
+)
 from .ferraillage_generator import (
     DalotDXFGenerator, NomenclatureGenerator, DrawingConfig
 )
@@ -121,23 +125,32 @@ class CivilAgent:
         calc_report = self._run_calculations(project_data)
         result["calculation_report"] = calc_report
 
-        print("[STEP 3] Designing reinforcement (engineering-driven)...")
-        schedule, eng_report = self._design_reinforcement(project_data, calc_report)
+        print("[STEP 3] Extracting actions & computing moment envelope...")
+        actions_extraction, moment_chain_report = (
+            self._extract_actions_and_compute_envelope(project_data)
+        )
+        result["actions_extraction"] = actions_extraction
+        result["moment_chain_report"] = moment_chain_report
+
+        print("[STEP 4] Designing reinforcement (moment-driven)...")
+        schedule, eng_report = self._design_reinforcement(
+            project_data, calc_report, moment_chain_report
+        )
         result["reinforcement_schedule"] = schedule
         result["shear_verification"] = eng_report["shear_verification"]
 
         self._write_engineering_report(eng_report, artifact_dir)
 
-        print("[STEP 4] Generating DXF drawing (layout unchanged - NOT yet "
+        print("[STEP 5] Generating DXF drawing (layout unchanged - NOT yet "
               "engineering-valid)...")
         dxf_path = self._generate_dxf(project_data, schedule, artifact_dir)
         result["dxf_path"] = str(dxf_path)
 
-        print("[STEP 5] Generating nomenclature...")
+        print("[STEP 6] Generating nomenclature...")
         nom_path = self._generate_nomenclature(project_data, schedule, artifact_dir)
         result["nomenclature_path"] = str(nom_path)
 
-        print("[STEP 6] Validating against historical references...")
+        print("[STEP 7] Validating against historical references...")
         validation = self._validate_against_historical(
             project_data, schedule, eng_report, project_record
         )
@@ -235,6 +248,108 @@ class CivilAgent:
         }
         return report
 
+    def _extract_actions_and_compute_envelope(
+        self, project_data: ProjectData
+    ) -> Tuple[ActionsExtraction, Dict]:
+        """
+        Phase 2: Extract raw actions, reconstruct ELS envelope, compute
+        moment-driven As per section, compare to NC's historical As.
+
+        Returns (actions_extraction, moment_chain_report).
+        """
+        calcs = project_data.calculations
+        geo = project_data.geometry
+        mat = project_data.materials
+
+        nc_doc = None
+        # Re-load the NC document for action extraction
+        records = build_dataset_index(self.data_dir)
+        for r in records:
+            if r["project_id"] == project_data.project_id:
+                nc_doc = self.extractor._load_doc(r["nc_path"])
+                break
+
+        if nc_doc is None:
+            return ActionsExtraction(), {
+                "status": "nc_doc_load_failed",
+                "error": "Could not reload NC document for action extraction",
+            }
+
+        # Extract raw actions
+        actions = self.extractor.nc_extractor.extract_actions(nc_doc)
+
+        # Reconstruct ELS envelope from elementary × combinations
+        reconstructed = reconstruct_els_envelope(
+            actions.elementary_cases, actions.combinations
+        )
+
+        # Compare reconstructed vs NC's own envelope
+        envelope_comparison = compare_envelopes(
+            reconstructed, actions.nc_els_envelope
+        )
+
+        # Build design chains for all §II.6 sections
+        cover_m = mat.enrobage / 100.0 if mat.enrobage else 0.04
+        design_chains = build_all_section_chains(
+            nc_envelope=actions.nc_els_envelope,  # use NC's envelope as reference
+            historical_as=actions.historical_as,
+            e_m=geo.epaisseur,
+            cover_m=cover_m,
+            fc28_mpa=mat.fc28,
+            as_min_cm2_m=calcs.as_min_nc_cm2_m or 1.97,
+        )
+
+        # Also build chains from OUR reconstructed envelope for comparison
+        reconstructed_chains = build_all_section_chains(
+            nc_envelope=reconstructed,
+            historical_as=actions.historical_as,
+            e_m=geo.epaisseur,
+            cover_m=cover_m,
+            fc28_mpa=mat.fc28,
+            as_min_cm2_m=calcs.as_min_nc_cm2_m or 1.97,
+        )
+
+        # Summary
+        n_match = sum(
+            1 for c in design_chains if c.within_tolerance
+        )
+        n_total = len(design_chains)
+
+        report = {
+            "status": "phase2_moment_chain_complete",
+            "actions_summary": {
+                "n_elementary_cases": len(actions.elementary_cases),
+                "n_els_combinations": len(actions.combinations),
+                "n_envelope_sections": len(actions.nc_els_envelope),
+                "n_historical_sections": len(actions.historical_as),
+                "load_values": actions.load_values,
+            },
+            "envelope_comparison": envelope_comparison,
+            "design_chains_nc_envelope": [c.__dict__ for c in design_chains],
+            "design_chains_reconstructed": [c.__dict__ for c in reconstructed_chains],
+            "comparison_summary": {
+                "sections_within_tolerance": n_match,
+                "sections_total": n_total,
+                "all_match": n_match == n_total if n_total > 0 else False,
+                "tolerance": {
+                    "abs_cm2_m": 0.15,
+                    "rel_pct": 5.0,
+                },
+            },
+            "chain_discrepancy_classes": {
+                c.section_label: c.discrepancy_classification
+                for c in design_chains
+            },
+            "validity_claim": (
+                "Moment-driven As calculation reconstructed from "
+                "§II.2 elementary moments × §II.3 ELS combinations. "
+                "As_calculated compared to NC §II.6 historical As. "
+                "NOT yet claimed fully engineering-valid."
+            ),
+        }
+
+        return actions, report
+
     # -- zone mapping -----------------------------------------------------
 
     ZONE_BY_POSITION = [
@@ -259,17 +374,21 @@ class CivilAgent:
         return None
 
     def _design_reinforcement(
-        self, project_data: ProjectData, calc_report: Dict
+        self, project_data: ProjectData, calc_report: Dict,
+        moment_chain_report: Optional[Dict] = None,
     ) -> Tuple[Dict, Dict]:
         """
-        Engineering-driven reinforcement design.
+        Phase 2: Moment-driven reinforcement design.
 
         Authoritative path:
-          NC As_required per section + NC As_min
-          -> catalogue selection (standard products, NOT historical data)
-          -> same-basis verification (cm2/m vs cm2/m)
-          -> shear verification tau_u <= tau_lim
-          -> schedule zones (per-metre quantities)
+          NC elementary moments × ELS combinations → moment envelope
+          → As_required_calculated (from Ms with σs=250, z=0.9d)
+          → catalogue selection (standard products, NOT historical data)
+          → same-basis verification (cm2/m vs cm2/m)
+          → shear verification tau_u <= tau_lim
+          → schedule zones (per-metre quantities)
+
+        Phase 1 As_required from §II.6 is kept as HISTORICAL REFERENCE ONLY.
 
         Returns (schedule, engineering_report).
         """
@@ -279,8 +398,44 @@ class CivilAgent:
 
         cover_m = mat.enrobage / 100.0 if mat.enrobage else None
 
+        # Phase 2: use moment-driven As if available
+        moment_chains = (
+            moment_chain_report.get("design_chains_nc_envelope", [])
+            if moment_chain_report else []
+        )
+
+        if moment_chains:
+            # Build SectionRequirement list from moment chain results
+            from .schema import SectionRequirement
+            dynamic_requirements = []
+            for chain in moment_chains:
+                as_calc = chain.get("as_required_calculated_cm2_m")
+                as_hist = chain.get("as_required_historical_cm2_m")
+                as_min = calcs.as_min_nc_cm2_m or 1.97
+                # Design input = calculated As (moment-driven)
+                as_design = max(as_calc, as_min) if as_calc is not None else as_min
+                dynamic_requirements.append(SectionRequirement(
+                    part=chain.get("element_part"),
+                    section=chain.get("section_label"),
+                    position=chain.get("nappe_position"),
+                    as_required_cm2_m=as_design,
+                    source_page=None,
+                    source_text=(
+                        f"Calculated from Ms={chain.get('moment_governing_kn_m')} "
+                        f"kN.m/m (ELS envelope) using σs=250, z=0.9d. "
+                        f"Historical NC As={as_hist} cm²/m."
+                    ),
+                    historical_adopted_ferraillage=chain.get("historical_ferraillage"),
+                ))
+            design_input = dynamic_requirements
+            design_source = "moment_chain_calculated"
+        else:
+            # Fallback to Phase 1 path
+            design_input = calcs.as_required_by_section
+            design_source = "nc_ii6_historical"
+
         results = size_sections(
-            calcs.as_required_by_section,
+            design_input,
             as_min_cm2_m=calcs.as_min_nc_cm2_m,
             h_m=geo.epaisseur,
             cover_m=cover_m,
@@ -374,7 +529,7 @@ class CivilAgent:
         schedule = {
             "project_id": project_data.project_id,
             "design_source": (
-                "engineering-driven: NC section demands + catalogue sizing"
+                f"moment-driven: {design_source} + catalogue sizing"
             ),
             "verification_basis": "section_wise_per_metre",
             "zones": zones,
@@ -402,13 +557,21 @@ class CivilAgent:
         eng_report = {
             "project_id": project_data.project_id,
             "timestamp": datetime.now().isoformat(),
-            "status": "phase1_engineering_driven",
+            "status": "phase2_moment_driven",
             "validity_claim": (
-                "NOT claimed engineering-valid. Moment-driven sizing and "
-                "detailed arrangement pending (Phase 2)."
+                "Moment-driven sizing from ELS envelope. "
+                "As_calculated from Ms/(σs×z). "
+                "NOT yet fully validated against ELU or detailed arrangement."
             ),
+            "design_source": design_source,
             "materials": calc_report["input"],
             "flexural_designs": [r.to_dict() for r in results],
+            "moment_chain_summary": moment_chain_report.get(
+                "comparison_summary"
+            ) if moment_chain_report else None,
+            "chain_discrepancy_classes": moment_chain_report.get(
+                "chain_discrepancy_classes"
+            ) if moment_chain_report else None,
             "shear_verification": shear,
             "assumptions": [
                 "Bar catalogue (HA diameters x spacings) is an industry-"
@@ -417,11 +580,15 @@ class CivilAgent:
                 "-> larger spacing then smaller diameter.",
                 "Quantities expressed per metre run (longueur unknown).",
                 "Shear d_eff = epaisseur - cover - phi_governing/2.",
+                "Moment-driven: σs=250 MPa (ELS fissuration préjudiciable), "
+                "z=0.9d (BAEL simplified lever arm).",
             ],
             "missing_or_pending": [
-                "Moment envelope extraction (Mu/Ms per section).",
+                "ELU moment envelope (not present in NC; standard factors "
+                "could reconstruct but not validated for this structure type).",
                 "Detailed bar arrangement / renfort handling.",
                 "geometry.longueur (blocks absolute quantities by design).",
+                "DXF drawing style update (pending separate task).",
             ],
         }
 
@@ -758,8 +925,9 @@ class CivilAgent:
             "project_id": result["project_id"],
             "timestamp": datetime.now().isoformat(),
             "engineering_validity_claim": (
-                "Phase 1 engineering-driven sizing; NOT claimed fully "
-                "engineering-valid (moment-driven design pending)."
+                "Phase 2 moment-driven sizing; As calculated from "
+                "ELS envelope × σs/ziprofile. NOT claimed fully "
+                "engineering-valid (ELU envelope and detailed arrangement pending)."
             ),
             "calculation_report": result["calculation_report"],
             "reinforcement_schedule": result["reinforcement_schedule"],

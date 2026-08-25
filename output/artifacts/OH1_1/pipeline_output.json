@@ -1,7 +1,7 @@
 {
   "project_id": "OH1.1",
-  "timestamp": "2026-08-23T17:58:31.026236",
-  "engineering_validity_claim": "Phase 1 engineering-driven sizing; NOT claimed fully engineering-valid (moment-driven design pending).",
+  "timestamp": "2026-08-25T14:14:16.334554",
+  "engineering_validity_claim": "Phase 2 moment-driven sizing; As calculated from ELS envelope × σs/ziprofile. NOT claimed fully engineering-valid (ELU envelope and detailed arrangement pending).",
   "calculation_report": {
     "input": {
       "largeur_m": 1.5,
@@ -109,13 +109,13 @@
   },
   "reinforcement_schedule": {
     "project_id": "OH1.1",
-    "design_source": "engineering-driven: NC section demands + catalogue sizing",
+    "design_source": "moment-driven: moment_chain_calculated + catalogue sizing",
     "verification_basis": "section_wise_per_metre",
     "zones": [
       {
         "zone_id": "SUP",
         "position": "SUP",
-        "description": "SUP layer - sections TRAVERSE-B-supérieure, TRAVERSE-K-supérieure, TRAVERSE-A-supérieure (governing: TRAVERSE-B-supérieure)",
+        "description": "SUP layer - sections TRAVERSE-B1-supérieure, TRAVERSE-K-supérieure, TRAVERSE-A-supérieure (governing: TRAVERSE-B1-supérieure)",
         "bar_diameter_mm": 16,
         "bar_count": 5.56,
         "bar_length_m": 1.58,
@@ -123,57 +123,57 @@
         "spacing_m": 0.18,
         "bars_per_ml": 5.56,
         "weight_kg_per_ml": 13.87,
-        "as_required_cm2_m": 11.09,
+        "as_required_cm2_m": 10.77,
         "as_provided_cm2_m": 11.17,
         "verification_status": "PASS",
         "section_ids": [
-          "TRAVERSE-B-supérieure",
+          "TRAVERSE-B1-supérieure",
           "TRAVERSE-K-supérieure",
           "TRAVERSE-A-supérieure"
         ],
-        "source": "As_required 11.09 cm2/m <- NC table p.8 | selection HA16@0.18 m <- standard catalogue | provided 11.17 cm2/m"
+        "source": "As_required 10.77 cm2/m <- NC table p.None | selection HA16@0.18 m <- standard catalogue | provided 11.17 cm2/m"
       },
       {
         "zone_id": "INF",
         "position": "INF",
-        "description": "INF layer - sections RADIER-D-inférieure, TRAVERSE-I-inférieure, RADIER-C-inférieure (governing: RADIER-D-inférieure)",
-        "bar_diameter_mm": 12,
-        "bar_count": 10.0,
+        "description": "INF layer - sections RADIER-D6-inférieure, TRAVERSE-I-inférieure, RADIER-C-inférieure (governing: RADIER-D6-inférieure)",
+        "bar_diameter_mm": 16,
+        "bar_count": 5.56,
         "bar_length_m": 1.58,
         "quantity_basis": "per_metre_run",
-        "spacing_m": 0.1,
-        "bars_per_ml": 10.0,
-        "weight_kg_per_ml": 14.03,
-        "as_required_cm2_m": 11.26,
-        "as_provided_cm2_m": 11.31,
+        "spacing_m": 0.18,
+        "bars_per_ml": 5.56,
+        "weight_kg_per_ml": 13.87,
+        "as_required_cm2_m": 10.92,
+        "as_provided_cm2_m": 11.17,
         "verification_status": "PASS",
         "section_ids": [
-          "RADIER-D-inférieure",
+          "RADIER-D6-inférieure",
           "TRAVERSE-I-inférieure",
           "RADIER-C-inférieure"
         ],
-        "source": "As_required 11.26 cm2/m <- NC table p.8 | selection HA12@0.1 m <- standard catalogue | provided 11.31 cm2/m"
+        "source": "As_required 10.92 cm2/m <- NC table p.None | selection HA16@0.18 m <- standard catalogue | provided 11.17 cm2/m"
       },
       {
         "zone_id": "LAT",
         "position": "LAT",
-        "description": "LAT layer - sections PIÉDROITS-B-, PIÉDROITS-D-, PIÉDROITS-M-intérieure (governing: PIÉDROITS-B-)",
-        "bar_diameter_mm": 8,
-        "bar_count": 5.0,
+        "description": "LAT layer - sections PIÉDROITS-M-intérieure, PIÉDROITS-B4-, PIÉDROITS-D4- (governing: PIÉDROITS-M-intérieure)",
+        "bar_diameter_mm": 10,
+        "bar_count": 4.0,
         "bar_length_m": 1.5,
         "quantity_basis": "per_metre_run",
-        "spacing_m": 0.2,
-        "bars_per_ml": 5.0,
-        "weight_kg_per_ml": 2.96,
-        "as_required_cm2_m": 2.45,
-        "as_provided_cm2_m": 2.513,
+        "spacing_m": 0.25,
+        "bars_per_ml": 4.0,
+        "weight_kg_per_ml": 3.7,
+        "as_required_cm2_m": 3.03,
+        "as_provided_cm2_m": 3.142,
         "verification_status": "PASS",
         "section_ids": [
-          "PIÉDROITS-B-",
-          "PIÉDROITS-D-",
-          "PIÉDROITS-M-intérieure"
+          "PIÉDROITS-M-intérieure",
+          "PIÉDROITS-B4-",
+          "PIÉDROITS-D4-"
         ],
-        "source": "As_required 2.45 cm2/m <- NC table p.8 | selection HA8@0.2 m <- standard catalogue | provided 2.513 cm2/m"
+        "source": "As_required 3.03 cm2/m <- NC table p.None | selection HA10@0.25 m <- standard catalogue | provided 3.142 cm2/m"
       }
     ],
     "summary": {
@@ -182,7 +182,7 @@
       "unresolved_section_ids": [],
       "shear_verdict": "PASS",
       "design_satisfied": true,
-      "total_weight_kg_per_ml_listed_zones": 30.86,
+      "total_weight_kg_per_ml_listed_zones": 31.44,
       "weight_caveat": "Sum over listed single-layer zones only; wall count and multi-nappe multiplication NOT applied (longueur unknown - absolute totals intentionally omitted).",
       "concrete_class": "C25/30",
       "steel_class": "Fe E 500"
@@ -219,11 +219,11 @@
       {
         "check": "recomputed_tau_u <= tau_lim",
         "formula": "tau_u = Qu / (b * d), Qu = qmax_kn_m",
-        "d_eff_m": 0.204,
-        "phi_mm": 12,
+        "d_eff_m": 0.202,
+        "phi_mm": 16,
         "phi_selection": "governing inferior layer",
         "b_strip_m": 1.0,
-        "tau_u_recomputed_mpa": 0.921,
+        "tau_u_recomputed_mpa": 0.93,
         "tau_lim_mpa": 1.17,
         "pass": true
       }
@@ -247,7 +247,7 @@
         "unresolved_section_ids": [],
         "shear_verdict": "PASS",
         "design_satisfied": true,
-        "total_weight_kg_per_ml_listed_zones": 30.86,
+        "total_weight_kg_per_ml_listed_zones": 31.44,
         "weight_caveat": "Sum over listed single-layer zones only; wall count and multi-nappe multiplication NOT applied (longueur unknown - absolute totals intentionally omitted).",
         "concrete_class": "C25/30",
         "steel_class": "Fe E 500"
@@ -260,84 +260,84 @@
       "per_section": [
         {
           "section_id": "TRAVERSE-I-inférieure",
-          "nc_as_required_cm2_m": 6.8,
+          "nc_as_required_cm2_m": 6.75,
           "generated_as_provided_cm2_m": 7.181,
           "covers_demand": "PASS",
           "nc_adopted_ferraillage_historical": "HA10+HA10",
           "generated_selection": "HA8@0.07 m",
-          "source_page": 8
+          "source_page": null
         },
         {
           "section_id": "TRAVERSE-A-supérieure",
-          "nc_as_required_cm2_m": 4.42,
+          "nc_as_required_cm2_m": 4.45,
           "generated_as_provided_cm2_m": 4.524,
           "covers_demand": "PASS",
           "nc_adopted_ferraillage_historical": "HA12",
           "generated_selection": "HA12@0.25 m",
-          "source_page": 8
+          "source_page": null
         },
         {
-          "section_id": "TRAVERSE-B-supérieure",
-          "nc_as_required_cm2_m": 11.09,
+          "section_id": "TRAVERSE-B1-supérieure",
+          "nc_as_required_cm2_m": 10.77,
           "generated_as_provided_cm2_m": 11.17,
           "covers_demand": "PASS",
           "nc_adopted_ferraillage_historical": "HA 12+HA12",
           "generated_selection": "HA16@0.18 m",
-          "source_page": 8
+          "source_page": null
         },
         {
           "section_id": "TRAVERSE-K-supérieure",
-          "nc_as_required_cm2_m": 7.46,
+          "nc_as_required_cm2_m": 7.37,
           "generated_as_provided_cm2_m": 7.54,
           "covers_demand": "PASS",
           "nc_adopted_ferraillage_historical": "HA12+HA10",
           "generated_selection": "HA12@0.15 m",
-          "source_page": 8
+          "source_page": null
         },
         {
           "section_id": "RADIER-C-inférieure",
-          "nc_as_required_cm2_m": 3.82,
+          "nc_as_required_cm2_m": 3.87,
           "generated_as_provided_cm2_m": 3.927,
           "covers_demand": "PASS",
           "nc_adopted_ferraillage_historical": "HA12",
           "generated_selection": "HA10@0.2 m",
-          "source_page": 8
+          "source_page": null
         },
         {
-          "section_id": "RADIER-D-inférieure",
-          "nc_as_required_cm2_m": 11.26,
-          "generated_as_provided_cm2_m": 11.31,
+          "section_id": "RADIER-D6-inférieure",
+          "nc_as_required_cm2_m": 10.92,
+          "generated_as_provided_cm2_m": 11.17,
           "covers_demand": "PASS",
           "nc_adopted_ferraillage_historical": "HA 12+HA12",
-          "generated_selection": "HA12@0.1 m",
-          "source_page": 8
+          "generated_selection": "HA16@0.18 m",
+          "source_page": null
         },
         {
-          "section_id": "PIÉDROITS-B-",
-          "nc_as_required_cm2_m": 2.45,
-          "generated_as_provided_cm2_m": 2.513,
+          "section_id": "PIÉDROITS-B4-",
+          "nc_as_required_cm2_m": 2.52,
+          "generated_as_provided_cm2_m": 2.618,
           "covers_demand": "PASS",
           "nc_adopted_ferraillage_historical": "HA8",
-          "generated_selection": "HA8@0.2 m",
-          "source_page": 8
+          "generated_selection": "HA10@0.3 m",
+          "source_page": null
         },
         {
-          "section_id": "PIÉDROITS-D-",
+          "section_id": "PIÉDROITS-D4-",
           "nc_as_required_cm2_m": 1.97,
           "generated_as_provided_cm2_m": 2.011,
           "covers_demand": "PASS",
           "nc_adopted_ferraillage_historical": "HA8",
           "generated_selection": "HA8@0.25 m",
-          "source_page": 8
+          "source_page": null
         },
         {
           "section_id": "PIÉDROITS-M-intérieure",
-          "nc_as_required_cm2_m": 1.97,
-          "generated_as_provided_cm2_m": 2.011,
+          "nc_as_required_cm2_m": 3.03,
+          "generated_as_provided_cm2_m": 3.142,
           "covers_demand": "PASS",
           "nc_adopted_ferraillage_historical": "HA8",
-          "generated_selection": "HA8@0.25 m",
-          "source_page": 8
+          "generated_selection": "HA10@0.25 m",
+          "source_page": null
         }
       ]
     }

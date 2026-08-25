@@ -1,8 +1,9 @@
 {
   "project_id": "OH1.1",
-  "timestamp": "2026-08-23T17:58:30.965941",
-  "status": "phase1_engineering_driven",
-  "validity_claim": "NOT claimed engineering-valid. Moment-driven sizing and detailed arrangement pending (Phase 2).",
+  "timestamp": "2026-08-25T14:14:16.286447",
+  "status": "phase2_moment_driven",
+  "validity_claim": "Moment-driven sizing from ELS envelope. As_calculated from Ms/(σs×z). NOT yet fully validated against ELU or detailed arrangement.",
+  "design_source": "moment_chain_calculated",
   "materials": {
     "largeur_m": 1.5,
     "hauteur_m": 1.5,
@@ -19,10 +20,10 @@
       "part": "traverse",
       "position": "inférieure",
       "extracted_input": {
-        "as_required_cm2_m": 6.8,
+        "as_required_cm2_m": 6.75,
         "as_min_cm2_m": 1.97,
-        "source_page": 8,
-        "source_text": "Section (I) 6,80 Inférieure HA10+HA10 renfort 20cm",
+        "source_page": null,
+        "source_text": "Calculated from Ms=31.0 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=6.8 cm²/m.",
         "historical_adopted_ferraillage": "HA10+HA10"
       },
       "context_recorded_not_consumed_phase1": {
@@ -50,8 +51,8 @@
         "checks": {
           "vs_required": {
             "status": "PASS",
-            "as_reference_cm2_m": 6.8,
-            "margin_cm2_m": 0.381
+            "as_reference_cm2_m": 6.75,
+            "margin_cm2_m": 0.431
           },
           "vs_min": {
             "status": "PASS",
@@ -63,7 +64,7 @@
       },
       "provenance_chain": [
         "SOURCE NC (Ferraillage principal table)",
-        "EXTRACTED INPUT As_required=6.8 cm2/m (page 8)",
+        "EXTRACTED INPUT As_required=6.75 cm2/m (page None)",
         "DESIGN DECISION catalogue selection (HA8 @ 0.07 m)",
         "PROVIDED As=7.181 cm2/m",
         "VERIFICATION PASS (required) / PASS (min)"
@@ -72,11 +73,11 @@
         "source": {
           "document": "NC",
           "table": "II.6 Ferraillage principal (demand columns only)",
-          "page": 8,
-          "source_text": "Section (I) 6,80 Inférieure HA10+HA10 renfort 20cm"
+          "page": null,
+          "source_text": "Calculated from Ms=31.0 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=6.8 cm²/m."
         },
         "extracted_input": {
-          "as_required_cm2_m": 6.8,
+          "as_required_cm2_m": 6.75,
           "as_min_cm2_m": 1.97
         },
         "governing_action": {
@@ -84,7 +85,7 @@
         },
         "design": {
           "status": "selected",
-          "requirement_cm2_m": 6.8,
+          "requirement_cm2_m": 6.75,
           "diameter_mm": 8,
           "spacing_m": 0.07,
           "provided_cm2_m": 7.181,
@@ -125,10 +126,10 @@
       "part": "traverse",
       "position": "supérieure",
       "extracted_input": {
-        "as_required_cm2_m": 4.42,
+        "as_required_cm2_m": 4.45,
         "as_min_cm2_m": 1.97,
-        "source_page": 8,
-        "source_text": "Traverse Section (A) 4,42 Supérieure HA12 20cm",
+        "source_page": null,
+        "source_text": "Calculated from Ms=20.405 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=4.42 cm²/m.",
         "historical_adopted_ferraillage": "HA12"
       },
       "context_recorded_not_consumed_phase1": {
@@ -156,8 +157,8 @@
         "checks": {
           "vs_required": {
             "status": "PASS",
-            "as_reference_cm2_m": 4.42,
-            "margin_cm2_m": 0.104
+            "as_reference_cm2_m": 4.45,
+            "margin_cm2_m": 0.074
           },
           "vs_min": {
             "status": "PASS",
@@ -169,7 +170,7 @@
       },
       "provenance_chain": [
         "SOURCE NC (Ferraillage principal table)",
-        "EXTRACTED INPUT As_required=4.42 cm2/m (page 8)",
+        "EXTRACTED INPUT As_required=4.45 cm2/m (page None)",
         "DESIGN DECISION catalogue selection (HA12 @ 0.25 m)",
         "PROVIDED As=4.524 cm2/m",
         "VERIFICATION PASS (required) / PASS (min)"
@@ -178,11 +179,11 @@
         "source": {
           "document": "NC",
           "table": "II.6 Ferraillage principal (demand columns only)",
-          "page": 8,
-          "source_text": "Traverse Section (A) 4,42 Supérieure HA12 20cm"
+          "page": null,
+          "source_text": "Calculated from Ms=20.405 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=4.42 cm²/m."
         },
         "extracted_input": {
-          "as_required_cm2_m": 4.42,
+          "as_required_cm2_m": 4.45,
           "as_min_cm2_m": 1.97
         },
         "governing_action": {
@@ -190,7 +191,7 @@
         },
         "design": {
           "status": "selected",
-          "requirement_cm2_m": 4.42,
+          "requirement_cm2_m": 4.45,
           "diameter_mm": 12,
           "spacing_m": 0.25,
           "provided_cm2_m": 4.524,
@@ -227,14 +228,14 @@
       }
     },
     {
-      "section_id": "TRAVERSE-B-supérieure",
+      "section_id": "TRAVERSE-B1-supérieure",
       "part": "traverse",
       "position": "supérieure",
       "extracted_input": {
-        "as_required_cm2_m": 11.09,
+        "as_required_cm2_m": 10.77,
         "as_min_cm2_m": 1.97,
-        "source_page": 8,
-        "source_text": "Section (B) 11,09 Supérieure HA 12+HA12 renfort 20cm",
+        "source_page": null,
+        "source_text": "Calculated from Ms=49.442 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=11.09 cm²/m.",
         "historical_adopted_ferraillage": "HA 12+HA12"
       },
       "context_recorded_not_consumed_phase1": {
@@ -262,8 +263,8 @@
         "checks": {
           "vs_required": {
             "status": "PASS",
-            "as_reference_cm2_m": 11.09,
-            "margin_cm2_m": 0.08
+            "as_reference_cm2_m": 10.77,
+            "margin_cm2_m": 0.4
           },
           "vs_min": {
             "status": "PASS",
@@ -275,7 +276,7 @@
       },
       "provenance_chain": [
         "SOURCE NC (Ferraillage principal table)",
-        "EXTRACTED INPUT As_required=11.09 cm2/m (page 8)",
+        "EXTRACTED INPUT As_required=10.77 cm2/m (page None)",
         "DESIGN DECISION catalogue selection (HA16 @ 0.18 m)",
         "PROVIDED As=11.17 cm2/m",
         "VERIFICATION PASS (required) / PASS (min)"
@@ -284,11 +285,11 @@
         "source": {
           "document": "NC",
           "table": "II.6 Ferraillage principal (demand columns only)",
-          "page": 8,
-          "source_text": "Section (B) 11,09 Supérieure HA 12+HA12 renfort 20cm"
+          "page": null,
+          "source_text": "Calculated from Ms=49.442 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=11.09 cm²/m."
         },
         "extracted_input": {
-          "as_required_cm2_m": 11.09,
+          "as_required_cm2_m": 10.77,
           "as_min_cm2_m": 1.97
         },
         "governing_action": {
@@ -296,7 +297,7 @@
         },
         "design": {
           "status": "selected",
-          "requirement_cm2_m": 11.09,
+          "requirement_cm2_m": 10.77,
           "diameter_mm": 16,
           "spacing_m": 0.18,
           "provided_cm2_m": 11.17,
@@ -337,10 +338,10 @@
       "part": "traverse",
       "position": "supérieure",
       "extracted_input": {
-        "as_required_cm2_m": 7.46,
+        "as_required_cm2_m": 7.37,
         "as_min_cm2_m": 1.97,
-        "source_page": 8,
-        "source_text": "Section (K) 7,46 Supérieure HA12+HA10renfort 20cm",
+        "source_page": null,
+        "source_text": "Calculated from Ms=33.845 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=7.46 cm²/m.",
         "historical_adopted_ferraillage": "HA12+HA10"
       },
       "context_recorded_not_consumed_phase1": {
@@ -368,8 +369,8 @@
         "checks": {
           "vs_required": {
             "status": "PASS",
-            "as_reference_cm2_m": 7.46,
-            "margin_cm2_m": 0.08
+            "as_reference_cm2_m": 7.37,
+            "margin_cm2_m": 0.17
           },
           "vs_min": {
             "status": "PASS",
@@ -381,7 +382,7 @@
       },
       "provenance_chain": [
         "SOURCE NC (Ferraillage principal table)",
-        "EXTRACTED INPUT As_required=7.46 cm2/m (page 8)",
+        "EXTRACTED INPUT As_required=7.37 cm2/m (page None)",
         "DESIGN DECISION catalogue selection (HA12 @ 0.15 m)",
         "PROVIDED As=7.54 cm2/m",
         "VERIFICATION PASS (required) / PASS (min)"
@@ -390,11 +391,11 @@
         "source": {
           "document": "NC",
           "table": "II.6 Ferraillage principal (demand columns only)",
-          "page": 8,
-          "source_text": "Section (K) 7,46 Supérieure HA12+HA10renfort 20cm"
+          "page": null,
+          "source_text": "Calculated from Ms=33.845 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=7.46 cm²/m."
         },
         "extracted_input": {
-          "as_required_cm2_m": 7.46,
+          "as_required_cm2_m": 7.37,
           "as_min_cm2_m": 1.97
         },
         "governing_action": {
@@ -402,7 +403,7 @@
         },
         "design": {
           "status": "selected",
-          "requirement_cm2_m": 7.46,
+          "requirement_cm2_m": 7.37,
           "diameter_mm": 12,
           "spacing_m": 0.15,
           "provided_cm2_m": 7.54,
@@ -443,10 +444,10 @@
       "part": "radier",
       "position": "inférieure",
       "extracted_input": {
-        "as_required_cm2_m": 3.82,
+        "as_required_cm2_m": 3.87,
         "as_min_cm2_m": 1.97,
-        "source_page": 8,
-        "source_text": "Radier Section (C) 3,82 Inférieure HA12 20cm",
+        "source_page": null,
+        "source_text": "Calculated from Ms=17.756 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=3.82 cm²/m.",
         "historical_adopted_ferraillage": "HA12"
       },
       "context_recorded_not_consumed_phase1": {
@@ -474,8 +475,8 @@
         "checks": {
           "vs_required": {
             "status": "PASS",
-            "as_reference_cm2_m": 3.82,
-            "margin_cm2_m": 0.107
+            "as_reference_cm2_m": 3.87,
+            "margin_cm2_m": 0.057
           },
           "vs_min": {
             "status": "PASS",
@@ -487,7 +488,7 @@
       },
       "provenance_chain": [
         "SOURCE NC (Ferraillage principal table)",
-        "EXTRACTED INPUT As_required=3.82 cm2/m (page 8)",
+        "EXTRACTED INPUT As_required=3.87 cm2/m (page None)",
         "DESIGN DECISION catalogue selection (HA10 @ 0.2 m)",
         "PROVIDED As=3.927 cm2/m",
         "VERIFICATION PASS (required) / PASS (min)"
@@ -496,11 +497,11 @@
         "source": {
           "document": "NC",
           "table": "II.6 Ferraillage principal (demand columns only)",
-          "page": 8,
-          "source_text": "Radier Section (C) 3,82 Inférieure HA12 20cm"
+          "page": null,
+          "source_text": "Calculated from Ms=17.756 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=3.82 cm²/m."
         },
         "extracted_input": {
-          "as_required_cm2_m": 3.82,
+          "as_required_cm2_m": 3.87,
           "as_min_cm2_m": 1.97
         },
         "governing_action": {
@@ -508,7 +509,7 @@
         },
         "design": {
           "status": "selected",
-          "requirement_cm2_m": 3.82,
+          "requirement_cm2_m": 3.87,
           "diameter_mm": 10,
           "spacing_m": 0.2,
           "provided_cm2_m": 3.927,
@@ -545,14 +546,14 @@
       }
     },
     {
-      "section_id": "RADIER-D-inférieure",
+      "section_id": "RADIER-D6-inférieure",
       "part": "radier",
       "position": "inférieure",
       "extracted_input": {
-        "as_required_cm2_m": 11.26,
+        "as_required_cm2_m": 10.92,
         "as_min_cm2_m": 1.97,
-        "source_page": 8,
-        "source_text": "Section (D) 11,26 Inférieure HA 12+HA12 renfort 20cm",
+        "source_page": null,
+        "source_text": "Calculated from Ms=50.129 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=11.26 cm²/m.",
         "historical_adopted_ferraillage": "HA 12+HA12"
       },
       "context_recorded_not_consumed_phase1": {
@@ -564,49 +565,49 @@
         "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
       },
       "design_decision": {
-        "diameter_mm": 12,
-        "spacing_m": 0.1,
+        "diameter_mm": 16,
+        "spacing_m": 0.18,
         "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
         "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
       },
       "provided_reinforcement": {
-        "as_provided_cm2_m": 11.31,
-        "bars_per_ml": 10.0,
+        "as_provided_cm2_m": 11.17,
+        "bars_per_ml": 5.56,
         "formula": "As = (pi*phi^2/4) * (1/s)"
       },
       "verification": {
         "unit_basis": "cm2_per_metre_width",
-        "as_provided_cm2_m": 11.31,
+        "as_provided_cm2_m": 11.17,
         "checks": {
           "vs_required": {
             "status": "PASS",
-            "as_reference_cm2_m": 11.26,
-            "margin_cm2_m": 0.05
+            "as_reference_cm2_m": 10.92,
+            "margin_cm2_m": 0.25
           },
           "vs_min": {
             "status": "PASS",
             "as_reference_cm2_m": 1.97,
-            "margin_cm2_m": 9.34
+            "margin_cm2_m": 9.2
           }
         },
         "satisfied": true
       },
       "provenance_chain": [
         "SOURCE NC (Ferraillage principal table)",
-        "EXTRACTED INPUT As_required=11.26 cm2/m (page 8)",
-        "DESIGN DECISION catalogue selection (HA12 @ 0.1 m)",
-        "PROVIDED As=11.31 cm2/m",
+        "EXTRACTED INPUT As_required=10.92 cm2/m (page None)",
+        "DESIGN DECISION catalogue selection (HA16 @ 0.18 m)",
+        "PROVIDED As=11.17 cm2/m",
         "VERIFICATION PASS (required) / PASS (min)"
       ],
       "provenance_detail": {
         "source": {
           "document": "NC",
           "table": "II.6 Ferraillage principal (demand columns only)",
-          "page": 8,
-          "source_text": "Section (D) 11,26 Inférieure HA 12+HA12 renfort 20cm"
+          "page": null,
+          "source_text": "Calculated from Ms=50.129 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=11.26 cm²/m."
         },
         "extracted_input": {
-          "as_required_cm2_m": 11.26,
+          "as_required_cm2_m": 10.92,
           "as_min_cm2_m": 1.97
         },
         "governing_action": {
@@ -614,13 +615,13 @@
         },
         "design": {
           "status": "selected",
-          "requirement_cm2_m": 11.26,
-          "diameter_mm": 12,
-          "spacing_m": 0.1,
-          "provided_cm2_m": 11.31,
-          "bars_per_ml": 10.0,
+          "requirement_cm2_m": 10.92,
+          "diameter_mm": 16,
+          "spacing_m": 0.18,
+          "provided_cm2_m": 11.17,
+          "bars_per_ml": 5.56,
           "combinations_evaluated": 70,
-          "feasible_combinations": 24,
+          "feasible_combinations": 26,
           "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
           "catalogue_provenance": {
             "kind": "assumption",
@@ -651,14 +652,14 @@
       }
     },
     {
-      "section_id": "PIÉDROITS-B-",
+      "section_id": "PIÉDROITS-B4-",
       "part": "piédroits",
       "position": null,
       "extracted_input": {
-        "as_required_cm2_m": 2.45,
+        "as_required_cm2_m": 2.52,
         "as_min_cm2_m": 1.97,
-        "source_page": 8,
-        "source_text": "Section (B) 2,45 HA8 20cm",
+        "source_page": null,
+        "source_text": "Calculated from Ms=11.576 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=2.45 cm²/m.",
         "historical_adopted_ferraillage": "HA8"
       },
       "context_recorded_not_consumed_phase1": {
@@ -670,49 +671,49 @@
         "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
       },
       "design_decision": {
-        "diameter_mm": 8,
-        "spacing_m": 0.2,
+        "diameter_mm": 10,
+        "spacing_m": 0.3,
         "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
         "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
       },
       "provided_reinforcement": {
-        "as_provided_cm2_m": 2.513,
-        "bars_per_ml": 5.0,
+        "as_provided_cm2_m": 2.618,
+        "bars_per_ml": 3.33,
         "formula": "As = (pi*phi^2/4) * (1/s)"
       },
       "verification": {
         "unit_basis": "cm2_per_metre_width",
-        "as_provided_cm2_m": 2.513,
+        "as_provided_cm2_m": 2.618,
         "checks": {
           "vs_required": {
             "status": "PASS",
-            "as_reference_cm2_m": 2.45,
-            "margin_cm2_m": 0.063
+            "as_reference_cm2_m": 2.52,
+            "margin_cm2_m": 0.098
           },
           "vs_min": {
             "status": "PASS",
             "as_reference_cm2_m": 1.97,
-            "margin_cm2_m": 0.543
+            "margin_cm2_m": 0.648
           }
         },
         "satisfied": true
       },
       "provenance_chain": [
         "SOURCE NC (Ferraillage principal table)",
-        "EXTRACTED INPUT As_required=2.45 cm2/m (page 8)",
-        "DESIGN DECISION catalogue selection (HA8 @ 0.2 m)",
-        "PROVIDED As=2.513 cm2/m",
+        "EXTRACTED INPUT As_required=2.52 cm2/m (page None)",
+        "DESIGN DECISION catalogue selection (HA10 @ 0.3 m)",
+        "PROVIDED As=2.618 cm2/m",
         "VERIFICATION PASS (required) / PASS (min)"
       ],
       "provenance_detail": {
         "source": {
           "document": "NC",
           "table": "II.6 Ferraillage principal (demand columns only)",
-          "page": 8,
-          "source_text": "Section (B) 2,45 HA8 20cm"
+          "page": null,
+          "source_text": "Calculated from Ms=11.576 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=2.45 cm²/m."
         },
         "extracted_input": {
-          "as_required_cm2_m": 2.45,
+          "as_required_cm2_m": 2.52,
           "as_min_cm2_m": 1.97
         },
         "governing_action": {
@@ -720,13 +721,13 @@
         },
         "design": {
           "status": "selected",
-          "requirement_cm2_m": 2.45,
-          "diameter_mm": 8,
-          "spacing_m": 0.2,
-          "provided_cm2_m": 2.513,
-          "bars_per_ml": 5.0,
+          "requirement_cm2_m": 2.52,
+          "diameter_mm": 10,
+          "spacing_m": 0.3,
+          "provided_cm2_m": 2.618,
+          "bars_per_ml": 3.33,
           "combinations_evaluated": 70,
-          "feasible_combinations": 62,
+          "feasible_combinations": 61,
           "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
           "catalogue_provenance": {
             "kind": "assumption",
@@ -757,14 +758,14 @@
       }
     },
     {
-      "section_id": "PIÉDROITS-D-",
+      "section_id": "PIÉDROITS-D4-",
       "part": "piédroits",
       "position": null,
       "extracted_input": {
         "as_required_cm2_m": 1.97,
         "as_min_cm2_m": 1.97,
-        "source_page": 8,
-        "source_text": "Piédroits Section (D) 1,97 HA8 20cm",
+        "source_page": null,
+        "source_text": "Calculated from Ms=6.082 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=1.97 cm²/m.",
         "historical_adopted_ferraillage": "HA8"
       },
       "context_recorded_not_consumed_phase1": {
@@ -805,7 +806,7 @@
       },
       "provenance_chain": [
         "SOURCE NC (Ferraillage principal table)",
-        "EXTRACTED INPUT As_required=1.97 cm2/m (page 8)",
+        "EXTRACTED INPUT As_required=1.97 cm2/m (page None)",
         "DESIGN DECISION catalogue selection (HA8 @ 0.25 m)",
         "PROVIDED As=2.011 cm2/m",
         "VERIFICATION PASS (required) / PASS (min)"
@@ -814,8 +815,8 @@
         "source": {
           "document": "NC",
           "table": "II.6 Ferraillage principal (demand columns only)",
-          "page": 8,
-          "source_text": "Piédroits Section (D) 1,97 HA8 20cm"
+          "page": null,
+          "source_text": "Calculated from Ms=6.082 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=1.97 cm²/m."
         },
         "extracted_input": {
           "as_required_cm2_m": 1.97,
@@ -867,10 +868,10 @@
       "part": "piédroits",
       "position": "intérieure",
       "extracted_input": {
-        "as_required_cm2_m": 1.97,
+        "as_required_cm2_m": 3.03,
         "as_min_cm2_m": 1.97,
-        "source_page": 8,
-        "source_text": "Section (M) 1,97 Intérieure HA8 20cm",
+        "source_page": null,
+        "source_text": "Calculated from Ms=13.93 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=1.97 cm²/m.",
         "historical_adopted_ferraillage": "HA8"
       },
       "context_recorded_not_consumed_phase1": {
@@ -882,49 +883,49 @@
         "note": "h/cover/fc28/Fe recorded for traceability; Phase 1 sizing consumes only As requirements. Moment-driven sizing (Mu/Ms) arrives with envelope extraction."
       },
       "design_decision": {
-        "diameter_mm": 8,
+        "diameter_mm": 10,
         "spacing_m": 0.25,
         "rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
         "catalogue": "Standard HA product diameters and common detailing spacings. Industry-standard catalogue, independent of any historical document or NC adopted solution."
       },
       "provided_reinforcement": {
-        "as_provided_cm2_m": 2.011,
+        "as_provided_cm2_m": 3.142,
         "bars_per_ml": 4.0,
         "formula": "As = (pi*phi^2/4) * (1/s)"
       },
       "verification": {
         "unit_basis": "cm2_per_metre_width",
-        "as_provided_cm2_m": 2.011,
+        "as_provided_cm2_m": 3.142,
         "checks": {
           "vs_required": {
             "status": "PASS",
-            "as_reference_cm2_m": 1.97,
-            "margin_cm2_m": 0.041
+            "as_reference_cm2_m": 3.03,
+            "margin_cm2_m": 0.112
           },
           "vs_min": {
             "status": "PASS",
             "as_reference_cm2_m": 1.97,
-            "margin_cm2_m": 0.041
+            "margin_cm2_m": 1.172
           }
         },
         "satisfied": true
       },
       "provenance_chain": [
         "SOURCE NC (Ferraillage principal table)",
-        "EXTRACTED INPUT As_required=1.97 cm2/m (page 8)",
-        "DESIGN DECISION catalogue selection (HA8 @ 0.25 m)",
-        "PROVIDED As=2.011 cm2/m",
+        "EXTRACTED INPUT As_required=3.03 cm2/m (page None)",
+        "DESIGN DECISION catalogue selection (HA10 @ 0.25 m)",
+        "PROVIDED As=3.142 cm2/m",
         "VERIFICATION PASS (required) / PASS (min)"
       ],
       "provenance_detail": {
         "source": {
           "document": "NC",
           "table": "II.6 Ferraillage principal (demand columns only)",
-          "page": 8,
-          "source_text": "Section (M) 1,97 Intérieure HA8 20cm"
+          "page": null,
+          "source_text": "Calculated from Ms=13.93 kN.m/m (ELS envelope) using σs=250, z=0.9d. Historical NC As=1.97 cm²/m."
         },
         "extracted_input": {
-          "as_required_cm2_m": 1.97,
+          "as_required_cm2_m": 3.03,
           "as_min_cm2_m": 1.97
         },
         "governing_action": {
@@ -932,13 +933,13 @@
         },
         "design": {
           "status": "selected",
-          "requirement_cm2_m": 1.97,
-          "diameter_mm": 8,
+          "requirement_cm2_m": 3.03,
+          "diameter_mm": 10,
           "spacing_m": 0.25,
-          "provided_cm2_m": 2.011,
+          "provided_cm2_m": 3.142,
           "bars_per_ml": 4.0,
           "combinations_evaluated": 70,
-          "feasible_combinations": 64,
+          "feasible_combinations": 58,
           "selection_rule": "minimal provided As >= requirement; tie-break: larger spacing, then smaller diameter",
           "catalogue_provenance": {
             "kind": "assumption",
@@ -969,6 +970,26 @@
       }
     }
   ],
+  "moment_chain_summary": {
+    "sections_within_tolerance": 8,
+    "sections_total": 9,
+    "all_match": false,
+    "tolerance": {
+      "abs_cm2_m": 0.15,
+      "rel_pct": 5.0
+    }
+  },
+  "chain_discrepancy_classes": {
+    "I": "MATCH",
+    "A": "MATCH",
+    "B1": "MATCH",
+    "K": "MATCH",
+    "C": "MATCH",
+    "D6": "MATCH",
+    "B4": "MATCH",
+    "D4": "MATCH",
+    "M": "NC_APPLIED_AS_MIN"
+  },
   "shear_verification": {
     "method": "BAEL91 A.5.1 - tau_u <= tau_lim",
     "qmax_t_ml": 19.16,
@@ -1000,11 +1021,11 @@
       {
         "check": "recomputed_tau_u <= tau_lim",
         "formula": "tau_u = Qu / (b * d), Qu = qmax_kn_m",
-        "d_eff_m": 0.204,
-        "phi_mm": 12,
+        "d_eff_m": 0.202,
+        "phi_mm": 16,
         "phi_selection": "governing inferior layer",
         "b_strip_m": 1.0,
-        "tau_u_recomputed_mpa": 0.921,
+        "tau_u_recomputed_mpa": 0.93,
         "tau_lim_mpa": 1.17,
         "pass": true
       }
@@ -1017,11 +1038,13 @@
     "Bar catalogue (HA diameters x spacings) is an industry-standard assumption, independent of historical documents.",
     "Selection rule: minimal provided As >= requirement; ties -> larger spacing then smaller diameter.",
     "Quantities expressed per metre run (longueur unknown).",
-    "Shear d_eff = epaisseur - cover - phi_governing/2."
+    "Shear d_eff = epaisseur - cover - phi_governing/2.",
+    "Moment-driven: σs=250 MPa (ELS fissuration préjudiciable), z=0.9d (BAEL simplified lever arm)."
   ],
   "missing_or_pending": [
-    "Moment envelope extraction (Mu/Ms per section).",
+    "ELU moment envelope (not present in NC; standard factors could reconstruct but not validated for this structure type).",
     "Detailed bar arrangement / renfort handling.",
-    "geometry.longueur (blocks absolute quantities by design)."
+    "geometry.longueur (blocks absolute quantities by design).",
+    "DXF drawing style update (pending separate task)."
   ]
 }

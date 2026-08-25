@@ -113,6 +113,117 @@ class Calculations:
 
 
 @dataclass
+class ElementaryLoadCase:
+    """One load case from §II.2: resolved moment per section (t.m/ml)."""
+    case_id: Optional[str] = None          # Ptr, PR, Pmax, Bc1, ...
+    category: Optional[str] = None         # permanent / variable / earth_pressure / construction
+    moments_by_section: Dict[str, float] = field(default_factory=dict)
+    # section_label -> moment value in t.m/ml (Kleinlogel result × intensity)
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CombinationCoefficient:
+    """One row of §II.3 (ELS or ELU): factor per load case."""
+    combo_id: Optional[str] = None          # "ELS 1", "ELU 1", ...
+    regime: Optional[str] = None            # "ELS" / "ELU"
+    factors: Dict[str, float] = field(default_factory=dict)
+    # load_case_id -> factor (e.g. {"Ptr": 1.0, "Pmax": 1.0, "Bc1": 1.2, ...})
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class MomentEnvelope:
+    """Computed or extracted governing moment per section (t.m/ml)."""
+    section_label: Optional[str] = None     # A, B1, I, K, ...
+    ms_els_pos: Optional[float] = None     # max positive ELS moment
+    ms_els_neg: Optional[float] = None     # min negative ELS moment
+    mu_elu_pos: Optional[float] = None     # max positive ELU moment (if computed)
+    mu_elu_neg: Optional[float] = None     # min negative ELU moment (if computed)
+    governing_action: Optional[str] = None  # "ELS" / "ELU"
+    governing_moment_kn_m: Optional[float] = None  # absolute governing
+    governing_sign: Optional[int] = None    # +1 or -1
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class SectionDesignChain:
+    """Full reconstruction chain for one section:
+    moment → As_calculated → As_historical → comparison."""
+    section_label: Optional[str] = None
+    element_part: Optional[str] = None       # traverse / radier / piédroits
+    nappe_position: Optional[str] = None     # supérieure / inférieure / intérieure
+
+    # MOMENT
+    moment_governing_kn_m: Optional[float] = None
+    moment_source: Optional[str] = None      # "ELS" / "ELU"
+    moment_positive: Optional[bool] = None
+    ms_els_pos: Optional[float] = None
+    ms_els_neg: Optional[float] = None
+    mu_elu_pos: Optional[float] = None
+    mu_elu_neg: Optional[float] = None
+
+    # DESIGN PARAMETERS
+    e_m: Optional[float] = None              # slab thickness
+    d_m: Optional[float] = None              # effective depth
+    cover_m: Optional[float] = None
+    phi_assumed_mm: Optional[int] = None     # initial bar diameter for d calc
+    sigma_s_adm_mpa: Optional[float] = None # 250 for ELS fissuration préjudiciable
+    fyd_mpa: Optional[float] = None          # fe/1.15 for ELU
+    z_method: Optional[str] = None           # "0.9d_els" / "pivot_a_b_elu"
+
+    # CALCULATED As (from moment)
+    as_required_calculated_cm2_m: Optional[float] = None
+    calculation_method: Optional[str] = None  # "Ms/(sigma_s*z)" / "Mu/(fyd*z)"
+    calculation_provenance: Dict[str, Any] = field(default_factory=dict)
+
+    # HISTORICAL As (from NC §II.6, reference only)
+    as_required_historical_cm2_m: Optional[float] = None
+    historical_ferraillage: Optional[str] = None
+
+    # COMPARISON
+    difference_cm2_m: Optional[float] = None  # calculated - historical
+    difference_pct: Optional[float] = None    # relative difference %
+    within_tolerance: Optional[bool] = None
+    tolerance_abs_cm2_m: Optional[float] = None
+    tolerance_rel_pct: Optional[float] = None
+    discrepancy_classification: Optional[str] = None
+    discrepancy_detail: Optional[str] = None
+
+    # REINFORCEMENT (catalogue selection from calculated As)
+    selected_diameter_mm: Optional[int] = None
+    selected_spacing_m: Optional[float] = None
+    as_provided_cm2_m: Optional[float] = None
+    verification_status: Optional[str] = None
+
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class ActionsExtraction:
+    """Complete extraction of raw engineering actions from the NC."""
+    # §II.1 raw load values
+    load_values: Dict[str, Any] = field(default_factory=dict)
+    # e.g. {"ptr_t_m2": 0.625, "pr_t_m2": 1.11, ...}
+
+    # §II.2 elementary moments (post-Kleinlogel)
+    elementary_cases: List[ElementaryLoadCase] = field(default_factory=list)
+
+    # §II.3 combination coefficients
+    combinations: List[CombinationCoefficient] = field(default_factory=list)
+
+    # §II.4 NC's own ELS envelope (from table)
+    nc_els_envelope: Dict[str, Dict[str, float]] = field(default_factory=dict)
+    # section -> {"pos": float, "neg": float}
+
+    # §II.6 historical As per section
+    historical_as: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    # section -> {"as_cm2_m": float, "part": str, "position": str, "ferraillage": str}
+
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
 class ExtractedDocument:
     filename: Optional[str] = None
     path: Optional[str] = None

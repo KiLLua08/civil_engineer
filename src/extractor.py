@@ -6,12 +6,13 @@ Preserves source text and page references. Never invents values.
 """
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .schema import (
     ProjectData, Geometry, Materials, Calculations, Reinforcement,
     ReinforcementBar, ReinforcementZone, ExtractedDocument, BarDimension,
-    SectionRequirement
+    SectionRequirement, ActionsExtraction, ElementaryLoadCase,
+    CombinationCoefficient,
 )
 from .textnorm import normalize_symbol_font
 
@@ -490,6 +491,339 @@ class NCExtractor:
                 historical_adopted_diameters_mm=row.get("diameters_mm"),
             ))
         return requirements
+
+    # ------------------------------------------------------------------
+    # Phase 2: Action/moment extraction
+    # ------------------------------------------------------------------
+
+    # §II.2 elementary moment table columns (18 load cases)
+    ELEM_COLUMNS = [
+        "Ptr", "PR", "Pmax", "Pmin",
+        "Al1", "Al2", "Al3",
+        "Bc1", "Bc2", "Bc3",
+        "Bt1", "Bt2", "Bt3",
+        "Mc1", "Mc2", "Mc3",
+        "Psur", "Ph.C",
+    ]
+
+    # §II.4 envelope section columns (16 sections around frame)
+    ENVELOPE_COLUMNS = [
+        "A", "E", "C", "F", "B1", "B2", "B4",
+        "D6", "D7", "D4", "I", "J", "K", "L", "M", "N",
+    ]
+
+    # Load case classification for ELU reconstruction
+    LOAD_CATEGORIES = {
+        "Ptr": "permanent",
+        "PR": "permanent",
+        "Pmax": "earth_pressure",
+        "Pmin": "earth_pressure",
+        "Al1": "variable",
+        "Al2": "variable",
+        "Al3": "variable",
+        "Bc1": "variable",
+        "Bc2": "variable",
+        "Bc3": "variable",
+        "Bt1": "variable",
+        "Bt2": "variable",
+        "Bt3": "variable",
+        "Mc1": "variable",
+        "Mc2": "variable",
+        "Mc3": "variable",
+        "Psur": "variable",
+        "Ph.C": "construction",
+    }
+
+    def _parse_numeric_row(self, line: str) -> Optional[List[float]]:
+        """Parse a line of signed French-comma numbers after a label."""
+        # Strip label prefix, then parse remaining numbers
+        numbers = re.findall(r'[-+]?\d+[,.]?\d*', line)
+        result = []
+        for n in numbers:
+            try:
+                result.append(float(n.replace(",", ".")))
+            except ValueError:
+                pass
+        return result if result else None
+
+    def _extract_elementary_moments(self, doc_data: Dict) -> List[ElementaryLoadCase]:
+        """Extract §II.2 elementary moments table (post-Kleinlogel results).
+
+        Table format per row:
+          SectionLabel  val1 val2 ... val18
+        18 columns correspond to self.ELEM_COLUMNS.
+        Units: t.m/ml (tonne-force metre per metre length).
+        """
+        from .schema import ElementaryLoadCase
+
+        pages = doc_data.get("pages", [])
+        cases = {col: ElementaryLoadCase(
+            case_id=col,
+            category=self.LOAD_CATEGORIES.get(col, "unknown"),
+        ) for col in self.ELEM_COLUMNS}
+
+        found_table = False
+        for page in pages:
+            text = normalize_symbol_font(page.get("text", ""))
+            page_num = page.get("page_num", 0)
+            if not text:
+                continue
+
+            # Detect §II.2 section
+            if "Cas de charges" in text or "Moments unitaires" in text:
+                found_table = True
+
+            if not found_table:
+                continue
+
+            # Look for section rows: label followed by 18 numbers
+            # Section labels in §II.2 are: A E C F B1 B2 B4 D6 D7 D4 I J K L M N
+            section_labels_re = (
+                r"(?:^|\s)(A|E|C|F|B1|B2|B4|D6|D7|D4|I|J|K|L|M|N)\s+"
+                r"((?:[-+]?\d+[,.]?\d*\s*){4,18})"
+            )
+            for m in re.finditer(section_labels_re, text):
+                sec = m.group(1)
+                nums_str = m.group(2)
+                nums = re.findall(r'[-+]?\d+[,.]?\d*', nums_str)
+                vals = []
+                for n in nums:
+                    try:
+                        vals.append(round(float(n.replace(",", ".")), 3))
+                    except ValueError:
+                        pass
+
+                if len(vals) >= len(self.ELEM_COLUMNS):
+                    for i, col in enumerate(self.ELEM_COLUMNS):
+                        if i < len(vals):
+                            cases[col].moments_by_section[sec] = vals[i]
+                            cases[col].provenance["page"] = page_num
+                            cases[col].provenance["source_table"] = "§II.2"
+
+            # Also catch the elementary unit cases (cas1..cas5) for provenance
+            cas_pattern = r"cas(\d)\s+((?:[-+]?\d+[,.]?\d*\s*)+)"
+            for m in re.finditer(cas_pattern, text):
+                pass  # cas1-5 are Kleinlogel unit coefficients, not needed for envelope
+
+            # Stop scanning after leaving §II.2 region
+            if "Charges d'exploitation" in text or "Combinaisons" in text:
+                if found_table:
+                    break
+
+        return [cases[col] for col in self.ELEM_COLUMNS if cases[col].moments_by_section]
+
+    def _extract_els_combinations(self, doc_data: Dict) -> List[CombinationCoefficient]:
+        """Extract §II.3 ELS combination coefficient table.
+
+        Row format: "ELS k  f1 f2 ... f18"
+        18 factors correspond to self.ELEM_COLUMNS.
+        """
+        from .schema import CombinationCoefficient
+
+        pages = doc_data.get("pages", [])
+        combos = []
+        found_els = False
+
+        for page in pages:
+            text = normalize_symbol_font(page.get("text", ""))
+            page_num = page.get("page_num", 0)
+            if not text:
+                continue
+
+            if "Combinaisons" in text and "service" in text.lower():
+                found_els = True
+
+            if not found_els:
+                continue
+
+            # Match: "ELS 1  1,00 1,00 1,00 0,00 ..."
+            els_pattern = r"ELS\s+(\d+)\s+((?:[-+]?\d+[,.]?\d*\s*)+)"
+            for m in re.finditer(els_pattern, text):
+                combo_num = int(m.group(1))
+                nums_str = m.group(2)
+                nums = re.findall(r'[-+]?\d+[,.]?\d*', nums_str)
+                factors = {}
+                for i, n in enumerate(nums):
+                    if i < len(self.ELEM_COLUMNS):
+                        try:
+                            factors[self.ELEM_COLUMNS[i]] = round(float(n.replace(",", ".")), 3)
+                        except ValueError:
+                            pass
+
+                if factors:
+                    combos.append(CombinationCoefficient(
+                        combo_id=f"ELS {combo_num}",
+                        regime="ELS",
+                        factors=factors,
+                        provenance={
+                            "page": page_num,
+                            "source_table": "§II.3",
+                            "combo_number": combo_num,
+                        },
+                    ))
+
+            # Stop after ELS table
+            if found_els and combos and "Moments" in text:
+                break
+
+        return combos
+
+    def _extract_nc_envelope(self, doc_data: Dict) -> Dict[str, Dict[str, float]]:
+        """Extract §II.4 NC's own ELS envelope rows (ELS+ and ELS-).
+
+        Returns {section: {"pos": float, "neg": float}} in t.m/ml.
+        """
+        pages = doc_data.get("pages", [])
+        found_moments = False
+        envelope = {}
+
+        for page in pages:
+            text = normalize_symbol_font(page.get("text", ""))
+            page_num = page.get("page_num", 0)
+            if not text:
+                continue
+
+            if "Moments fl" in text and "combinaisons" in text:
+                found_moments = True
+
+            if not found_moments:
+                continue
+
+            # Match "ELS +  0,11 0,11 ..." or "ELS -  -2,08 -2,08 ..."
+            for label, key in [("ELS +", "pos"), ("ELS -", "neg")]:
+                pattern = re.escape(label) + r"\s+((?:[-+]?\d+[,.]?\d*\s*)+)"
+                m = re.search(pattern, text)
+                if m:
+                    nums = re.findall(r'[-+]?\d+[,.]?\d*', m.group(1))
+                    for i, n in enumerate(nums):
+                        if i < len(self.ENVELOPE_COLUMNS):
+                            sec = self.ENVELOPE_COLUMNS[i]
+                            try:
+                                val = round(float(n.replace(",", ".")), 2)
+                            except ValueError:
+                                continue
+                            if sec not in envelope:
+                                envelope[sec] = {}
+                            envelope[sec][key] = val
+                            envelope[sec].setdefault("provenance", {})
+                            envelope[sec]["provenance"][key] = {
+                                "page": page_num,
+                                "source_text": f"{label} row, section {sec}",
+                            }
+
+            if envelope:
+                break
+
+        return envelope
+
+    def _extract_historical_as(self, doc_data: Dict) -> Dict[str, Dict[str, Any]]:
+        """Extract §II.6 historical As per section.
+
+        Returns {(part, section_letter): {"as_cm2_m": float, "part": str,
+        "position": str, "ferraillage": str}}.
+        Keyed by (part, section) to disambiguate duplicate letters
+        (e.g. 'B' in traverse vs piédroits).
+        """
+        result = {}
+        for row in self.extract_reinforcement_table(doc_data):
+            sec = row.get("section")
+            part = (row.get("part") or "").lower()
+            if sec:
+                key = (part, sec)
+                result[key] = {
+                    "as_cm2_m": row.get("as_required_cm2_m"),
+                    "part": part,
+                    "position": row.get("position"),
+                    "ferraillage": row.get("ferraillage_text"),
+                }
+        return result
+
+    def extract_actions(self, doc_data: Dict) -> ActionsExtraction:
+        """Orchestrate extraction of all raw engineering actions from the NC.
+
+        Extracts:
+          - §II.1 raw load values
+          - §II.2 elementary moments (post-Kleinlogel)
+          - §II.3 ELS combination coefficients
+          - §II.4 NC's own ELS envelope
+          - §II.6 historical As per section
+        """
+        pages = doc_data.get("pages", [])
+
+        # §II.1 raw loads
+        load_values = {}
+        for page in pages:
+            text = normalize_symbol_font(page.get("text", ""))
+            page_num = page.get("page_num", 0)
+            if not text:
+                continue
+
+            # Traverse weight
+            m = re.search(r"Ptr\s*\(t/m2\)\s*=\s*([\d,\.]+)", text)
+            if m:
+                load_values["ptr_t_m2"] = self._parse_french_float(m.group(1))
+                load_values["ptr_provenance"] = {"page": page_num}
+
+            # Remblai weight
+            m = re.search(r"PR\s*\(t/m2\)\s*=\s*([\d,\.]+)", text)
+            if m:
+                load_values["pr_t_m2"] = self._parse_french_float(m.group(1))
+
+            # Earth pressure coefficients
+            m = re.search(r"Ko\s*=\s*([\d,\.]+)", text)
+            if m:
+                load_values["ko"] = self._parse_french_float(m.group(1))
+
+            # Traffic loads
+            m = re.search(r"Qbc\s*\(t/m/ml\)\s*=\s*([\d,\.]+)", text)
+            if m:
+                load_values["qbc_t_m_ml"] = self._parse_french_float(m.group(1))
+
+            m = re.search(r"Qbt\s*\(t/m/ml\)\s*=\s*([\d,\.]+)", text)
+            if m:
+                load_values["qbt_t_m_ml"] = self._parse_french_float(m.group(1))
+
+            m = re.search(r"QMc120\s*\(\s*t/m/ml\s*\)\s*=\s*([\d,\.]+)", text)
+            if m:
+                load_values["qmc120_t_m_ml"] = self._parse_french_float(m.group(1))
+
+            # Surcharge poussée
+            m = re.search(r"Psur\s*\(\s*t/m/ml\s*\)\s*=\s*([\d,\.]+)", text)
+            if m:
+                load_values["psur_t_m_ml"] = self._parse_french_float(m.group(1))
+
+            # Dynamic coefficients
+            m = re.search(r"[δd]B?\s*=\s*([\d,\.]+)", text)
+            if m:
+                load_values["delta_b"] = self._parse_french_float(m.group(1))
+
+            m = re.search(r"[δd]Mc?\s*=\s*([\d,\.]+)", text)
+            if m:
+                load_values["delta_mc"] = self._parse_french_float(m.group(1))
+
+        # §II.2, §II.3, §II.4, §II.6
+        elementary = self._extract_elementary_moments(doc_data)
+        combinations = self._extract_els_combinations(doc_data)
+        nc_envelope = self._extract_nc_envelope(doc_data)
+        historical = self._extract_historical_as(doc_data)
+
+        return ActionsExtraction(
+            load_values=load_values,
+            elementary_cases=elementary,
+            combinations=combinations,
+            nc_els_envelope=nc_envelope,
+            historical_as=historical,
+            provenance={
+                "elementary_source": "§II.2 Moments dus aux cas de charges élémentaires",
+                "combination_source": "§II.3 Combinaisons ELS",
+                "envelope_source": "§II.4/§II.5 Enveloppe ELS",
+                "historical_source": "§II.6 Ferraillage principal",
+                "note": (
+                    "ELU combinations not present in this NC; design governed "
+                    "by ELS fissuration préjudiciable (σs=250 MPa)."
+                ),
+            },
+        )
 
 
 class FRExtractor:
